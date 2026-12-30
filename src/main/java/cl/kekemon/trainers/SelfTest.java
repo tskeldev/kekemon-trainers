@@ -4,11 +4,11 @@ import cl.kekemon.trainers.ai.TrainerAI;
 import cl.kekemon.trainers.battle.TeamBuilder;
 import cl.kekemon.trainers.battle.TrainerActor;
 import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
-import com.cobblemon.mod.common.api.battles.model.actor.BattleActor;
 import com.cobblemon.mod.common.battles.BattleFormat;
 import com.cobblemon.mod.common.battles.BattleSide;
-import com.cobblemon.mod.common.battles.actor.TrainerBattleActor;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.levelgen.Heightmap;
 import com.cobblemon.mod.common.battles.BattleRegistry;
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -16,7 +16,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 /** Prueba automática en GitHub: solo corre si existe la variable KEKEMON_SELFTEST. */
 final class SelfTest {
@@ -24,7 +23,7 @@ final class SelfTest {
 
     private static PokemonBattle battle;
     private static TrainerActor first;
-    private static BattleActor second;
+    private static TrainerActor second;
     private static int stage, started;
 
     private static final String TEAM_A = """
@@ -73,16 +72,22 @@ final class SelfTest {
         return TeamBuilder.build(paste).pokemon().stream().map(BattlePokemon.Companion::safeCopyOf).toList();
     }
 
+    private static TrainerActor actor(ServerLevel level, int x, int z, String paste) {
+        var npc = KekemonTrainers.TRAINER.create(level);
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        npc.moveTo(x, y, z, 0, 0);
+        level.addFreshEntity(npc);
+        return new TrainerActor(npc, team(paste), new TrainerAI());
+    }
+
     /** Dos IA combaten entre sí: primero individual y luego dobles. */
     private static void battleStep(MinecraftServer server) {
         if (battle == null) {
             var level = server.overworld();
-            var npc = KekemonTrainers.TRAINER.create(level);
             var spawn = level.getSharedSpawnPos();
-            npc.moveTo(spawn.getX(), spawn.getY() + 1, spawn.getZ(), 0, 0);
-            level.addFreshEntity(npc);
-            first = new TrainerActor(npc, team(TEAM_A), new TrainerAI());
-            second = new TrainerBattleActor("Rival", UUID.randomUUID(), team(TEAM_B), new TrainerAI());
+            level.setChunkForced(spawn.getX() >> 4, spawn.getZ() >> 4, true);
+            first = actor(level, spawn.getX() - 4, spawn.getZ(), TEAM_A);
+            second = actor(level, spawn.getX() + 4, spawn.getZ(), TEAM_B);
             var format = stage == 0 ? BattleFormat.Companion.getGEN_9_SINGLES() : BattleFormat.Companion.getGEN_9_DOUBLES();
             var result = BattleRegistry.startBattle(format, new BattleSide(first), new BattleSide(second), false);
             result.ifSuccessful(b -> {
@@ -97,7 +102,12 @@ final class SelfTest {
             return;
         }
         boolean over = battle.getEnded();
-        if (!over && ticks - started < 6000) return;
+        if ((ticks - started) % 600 == 599) {
+            System.out.println("SELFTEST ESTADO turno=" + battle.getTurn() + " entidadesA="
+                    + first.getPokemonList().stream().filter(p -> p.getEntity() != null).count() + " entidadesB="
+                    + second.getPokemonList().stream().filter(p -> p.getEntity() != null).count());
+        }
+        if (!over && ticks - started < 2400) return;
         System.out.println("SELFTEST COMBATE " + (stage == 0 ? "individual" : "dobles") + " terminado=" + over
                 + " turnos=" + battle.getTurn() + " ganadores=" + battle.getWinners().stream().map(a -> a.getName().getString()).toList()
                 + " vivosA=" + first.getPokemonList().stream().filter(p -> p.getHealth() > 0).count()
