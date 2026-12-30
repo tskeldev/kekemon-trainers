@@ -32,6 +32,6 @@ jobs:
           grep -A15 'Incompatible mods' server.log | head -30 || true
           grep -E 'SELFTEST|Exception|ERROR' server.log | head -60 || true
           grep -iE -A8 'suggested solution|potential solution|More details' server.log | head -30 || true
-          grep -q 'SELFTEST FIN' server.log
+          grep -q 'SELFTEST FIN' server.log || { echo ==TAIL==; tail -80 server.log; exit 1; }
         env:
           KEKEMON_SELFTEST: '1'
