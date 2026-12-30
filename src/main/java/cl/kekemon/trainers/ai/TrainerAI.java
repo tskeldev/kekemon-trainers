@@ -58,6 +58,9 @@ public final class TrainerAI implements BattleAI {
     @Override
     public ShowdownActionResponse choose(ActiveBattlePokemon active, PokemonBattle battle, BattleSide side,
                                          ShowdownMoveset moveset, boolean forceSwitch) {
+        if (System.getenv("KEKEMON_SELFTEST") != null) {
+            System.out.println("SELFTEST IA turno=" + battle.getTurn() + " cambioForzado=" + forceSwitch);
+        }
         List<BattlePokemon> foes = new ArrayList<>();
         for (ActiveBattlePokemon foe : side.getOppositeSide().getActivePokemon()) {
             if (foe.getBattlePokemon() != null && foe.getBattlePokemon().getHealth() > 0) foes.add(foe.getBattlePokemon());

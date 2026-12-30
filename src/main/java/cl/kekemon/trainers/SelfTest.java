@@ -105,7 +105,10 @@ final class SelfTest {
         if ((ticks - started) % 600 == 599) {
             System.out.println("SELFTEST ESTADO turno=" + battle.getTurn() + " entidadesA="
                     + first.getPokemonList().stream().filter(p -> p.getEntity() != null).count() + " entidadesB="
-                    + second.getPokemonList().stream().filter(p -> p.getEntity() != null).count());
+                    + second.getPokemonList().stream().filter(p -> p.getEntity() != null).count()
+                    + " pendientes=" + battle.getDispatches().size() + " elegirA=" + first.getMustChoose()
+                    + " pedidoA=" + (first.getRequest() != null) + " respuestasA=" + first.getResponses()
+                    + " activosA=" + first.getActivePokemon().size() + " enviando=" + first.getStillSendingOutCount());
         }
         if (!over && ticks - started < 2400) return;
         System.out.println("SELFTEST COMBATE " + (stage == 0 ? "individual" : "dobles") + " terminado=" + over
