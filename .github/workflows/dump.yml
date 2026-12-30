@@ -17,13 +17,12 @@ jobs:
           set +e
           JAR=$(find . ~/.gradle -name '*.jar' -path '*remapped*' -name '*cobblemon*' ! -name '*sources*' | head -1)
           P=com.cobblemon.mod.common
-          I=$P.battles.interpreter.instructions
-          for c in $I.TurnInstruction $I.RequestInstruction $I.UpkeepInstruction $I.InitializeInstruction $P.api.battles.model.actor.BattleActor $P.api.battles.model.actor.AIBattleActor; do
-            echo "=== $c"
-            javap -cp $JAR -c -p $c | grep -E '^  [a-zA-Z].*\(|^  (public|private|protected|static)|invoke|putfield|getfield|if|goto|return|ldc' | head -150
-            true
-            true
-          done
-          echo "=== writers"
-          javap -cp $JAR -c -p $P.api.battles.model.PokemonBattle | grep -A45 -E 'void checkForInputDispatch|void writeShowdownAction\(' | grep -E 'void|invoke|ldc|if|getfield' | head -80
+          m() { javap -cp $JAR -c -p "$1" | awk -v n="$2" '$0 ~ "^  [a-z].* "n"\\(" {f=1; print; next} f && /^$/ {f=0} f'; }
+          echo "=== MARK"
+          m $P.api.battles.model.PokemonBattle turn
+          m $P.api.battles.model.PokemonBattle checkForInputDispatch
+          m $P.api.battles.model.actor.BattleActor turn
+          m $P.api.battles.model.actor.BattleActor setActionResponses
+          m $P.api.battles.model.actor.BattleActor sendUpdate
+          m $P.api.battles.model.actor.BattleActor upkeep
           true
