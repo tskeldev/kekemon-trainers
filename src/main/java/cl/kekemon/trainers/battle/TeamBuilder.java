@@ -147,6 +147,12 @@ public final class TeamBuilder {
 
     /** Busca el objeto ignorando guiones bajos; prioriza Cobblemon, luego otros mods. */
     static ItemStack item(String name) {
+        // Acepta también el id completo, como en /give: mega_showdown:froslassite
+        if (name.contains(":")) {
+            ResourceLocation exact = ResourceLocation.tryParse(name.trim().toLowerCase(Locale.ROOT));
+            return exact != null && BuiltInRegistries.ITEM.containsKey(exact)
+                    ? new ItemStack(BuiltInRegistries.ITEM.get(exact)) : ItemStack.EMPTY;
+        }
         String wanted = FormCatalog.id(name);
         ResourceLocation best = null;
         int bestRank = 99;

@@ -11,7 +11,6 @@ import com.cobblemon.mod.common.battles.BattleSide;
 import com.cobblemon.mod.common.battles.MoveActionResponse;
 import com.cobblemon.mod.common.battles.ShowdownActionResponse;
 import com.cobblemon.mod.common.battles.ShowdownMoveset;
-import com.cobblemon.mod.common.battles.ai.StrongBattleAI;
 import com.cobblemon.mod.common.net.messages.client.battle.BattleHealthChangePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -35,45 +34,37 @@ final class SelfTest {
     private static int stage, started;
 
     private static final String TEAM_A = """
-            Incineroar @ Sitrus Berry
-            Ability: Intimidate
-            - Fake Out
-            - Flare Blitz
-            - Knock Off
-            - Parting Shot
-
-            Garchomp @ Life Orb
-            Ability: Rough Skin
-            - Swords Dance
-            - Earthquake
-            - Dragon Claw
+            Froslass @ mega_showdown:froslassite
+            - Blizzard
+            - Shadow Ball
             - Protect
 
-            Rotom-Wash @ Leftovers
+            Mamoswine @ Leftovers
+            - Earthquake
+            - Icicle Crash
+            - Ice Shard
+
+            Rotom-Wash @ Sitrus Berry
             Ability: Levitate
             - Hydro Pump
             - Thunderbolt
             - Volt Switch
-            - Will-O-Wisp
             """;
     private static final String TEAM_B = """
             Raichu-Alola @ Focus Sash
             - Thunderbolt
             - Psychic
-            - Nasty Plot
             - Protect
 
-            Ninetales-Alola @ Leftovers
-            - Blizzard
-            - Moonblast
-            - Aurora Veil
-            - Protect
+            Garchomp @ Life Orb
+            - Earthquake
+            - Dragon Claw
+            - Swords Dance
 
-            Oricorio-Pom-Pom @ Lum Berry
-            - Revelation Dance
-            - Hurricane
-            - Roost
-            - Quiver Dance
+            Gengar @ Gengarite
+            - Shadow Ball
+            - Sludge Bomb
+            - Protect
             """;
 
     private static List<BattlePokemon> team(String paste) {
@@ -92,7 +83,7 @@ final class SelfTest {
             public ShowdownActionResponse choose(ActiveBattlePokemon active, PokemonBattle b, BattleSide side,
                                                  ShowdownMoveset moves, boolean forceSwitch) {
                 var response = ai.choose(active, b, side, moves, forceSwitch);
-                if (calls++ < 6) {
+                if (calls++ < 0) {
                     System.out.println("SELFTEST ELIGE turno=" + b.getTurn() + " "
                             + (response instanceof MoveActionResponse m ? m.getMoveName() + " " + m.getTargetPnx()
                             : response.getClass().getSimpleName()));
@@ -110,7 +101,7 @@ final class SelfTest {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         npc.moveTo(x, y, z, 0, 0);
         level.addFreshEntity(npc);
-        BattleAI ai = stage == 0 ? new StrongBattleAI(5) : new TrainerAI();
+        BattleAI ai = new TrainerAI();
         if (!paste.equals(TEAM_A)) return new TrainerActor(npc, team(paste), logged(ai));
         // Este lado elige un segundo después, como haría un jugador
         return new TrainerActor(npc, team(paste), logged(ai)) {
@@ -134,7 +125,7 @@ final class SelfTest {
             level.setChunkForced(spawn.getX() >> 4, spawn.getZ() >> 4, true);
             first = actor(level, spawn.getX() - 4, spawn.getZ(), TEAM_A);
             second = actor(level, spawn.getX() + 4, spawn.getZ(), TEAM_B);
-            var format = stage < 2 ? BattleFormat.Companion.getGEN_9_SINGLES() : BattleFormat.Companion.getGEN_9_DOUBLES();
+            var format = stage == 0 ? BattleFormat.Companion.getGEN_9_SINGLES() : BattleFormat.Companion.getGEN_9_DOUBLES();
             var result = BattleRegistry.startBattle(format, new BattleSide(first), new BattleSide(second), false);
             result.ifSuccessful(b -> {
                 battle = b;
@@ -162,16 +153,15 @@ final class SelfTest {
                     + " pedidoA=" + (first.getRequest() != null) + " respuestasA=" + first.getResponses()
                     + " activosA=" + first.getActivePokemon().size() + " enviando=" + first.getStillSendingOutCount());
         }
-        if (!over && ticks - started < 2000) return;
-        System.out.println("SELFTEST COMBATE " + new String[]{"control-cobblemon", "individual", "dobles"}[stage] + " terminado=" + over
+        if (!over && ticks - started < 5000) return;
+        System.out.println("SELFTEST COMBATE " + (stage == 0 ? "individual" : "dobles") + " terminado=" + over
                 + " turnos=" + battle.getTurn() + " ganadores=" + battle.getWinners().stream().map(a -> a.getName().getString()).toList()
                 + " vivosA=" + first.getPokemonList().stream().filter(p -> p.getHealth() > 0).count()
                 + " vivosB=" + second.getPokemonList().stream().filter(p -> p.getHealth() > 0).count());
         var messages = battle.getShowdownMessages();
-        messages.subList(Math.max(0, messages.size() - (over ? 4 : 8)), messages.size())
-                .forEach(m -> System.out.println("SELFTEST LOG " + m.replace("\n", " / ")));
+        System.out.println("SELFTEST LOG megas=" + messages.stream().filter(m -> m.contains("|-mega|")).count());
         pending.clear();
-        if (stage++ < 2) battle = null;
+        if (stage++ == 0) battle = null;
         else finish(server);
     }
 

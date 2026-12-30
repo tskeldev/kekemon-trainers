@@ -35,10 +35,31 @@ jobs:
           curl -fsSL -o mods/fabric-api.jar $F/fabric-api/fabric-api/0.116.6+1.21.1/fabric-api-0.116.6+1.21.1.jar
           curl -fsSL -o mods/flk.jar $F/fabric-language-kotlin/1.13.6+kotlin.2.2.20/fabric-language-kotlin-1.13.6+kotlin.2.2.20.jar
           cp ../build/libs/kekemon-trainers-*.jar mods/
+          # Mega Showdown y sus dependencias, para probar la megaevolución
+          python3 - <<'PY'
+          import json, urllib.request
+          def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'kekemon-ci'}))
+          q = '?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.1%22%5D'
+          root = json.load(get('https://api.modrinth.com/v2/project/cobblemon-mega-showdown/version' + q))[0]
+          have = {'P7dR8mSH', 'MdwFAVRL', 'Ha28R6CL'}
+          todo = [root]
+          while todo:
+              v = todo.pop()
+              f = [x for x in v['files'] if x['primary']] or v['files']
+              open('mods/' + f[0]['filename'], 'wb').write(get(f[0]['url']).read())
+              print('mod', f[0]['filename'])
+              for d in v['dependencies']:
+                  p = d.get('project_id')
+                  if d['dependency_type'] == 'required' and p not in have:
+                      have.add(p)
+                      todo.append(json.load(get('https://api.modrinth.com/v2/project/%s/version%s' % (p, q)))[0])
+          PY
           rm -f mods/*-sources.jar
-          timeout 600 java -Xmx3G -jar server.jar nogui > server.log 2>&1 || true
+          timeout 900 java -Xmx3G -jar server.jar nogui > server.log 2>&1 || true
           grep -E 'SELFTEST' server.log || true
+          grep -A12 -E 'Exception while ticking|KEKEMON IA fallo' server.log | head -40 || true
           echo ==ERR==; grep -A14 -E 'Exception|cl\.kekemon|Server thread/(ERROR|FATAL)' server.log | head -80 || true
+          if grep -qE 'Exception while ticking|KEKEMON IA fallo' server.log; then echo 'HAY ERRORES DE COMBATE'; exit 1; fi
           grep -q 'SELFTEST FIN' server.log || { echo ==TAIL==; grep -vE '^\s+at ' server.log | tail -40; exit 1; }
         env:
           KEKEMON_SELFTEST: '1'

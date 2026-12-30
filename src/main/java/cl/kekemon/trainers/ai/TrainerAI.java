@@ -9,6 +9,8 @@ import com.cobblemon.mod.common.api.pokemon.stats.Stats;
 import com.cobblemon.mod.common.battles.ActiveBattlePokemon;
 import com.cobblemon.mod.common.battles.BattleSide;
 import com.cobblemon.mod.common.battles.InBattleMove;
+import com.cobblemon.mod.common.battles.MoveTarget;
+import com.cobblemon.mod.common.battles.ai.RandomBattleAI;
 import com.cobblemon.mod.common.battles.MoveActionResponse;
 import com.cobblemon.mod.common.battles.PassActionResponse;
 import com.cobblemon.mod.common.battles.ShowdownActionResponse;
@@ -17,6 +19,9 @@ import com.cobblemon.mod.common.battles.SwitchActionResponse;
 import com.cobblemon.mod.common.battles.Targetable;
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
 import com.cobblemon.mod.common.net.messages.client.battle.BattleHealthChangePacket;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,6 +37,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * Una instancia por combate.
  */
 public final class TrainerAI implements BattleAI {
+    private static final Logger LOG = LoggerFactory.getLogger("kekemon_trainers");
     /** Movimientos de potenciación -> estadística principal que suben. */
     private static final Map<String, Stats> SETUP = Map.ofEntries(
             Map.entry("swordsdance", Stats.ATTACK), Map.entry("dragondance", Stats.ATTACK),
@@ -55,18 +61,39 @@ public final class TrainerAI implements BattleAI {
     private final Map<UUID, String> lastMove = new HashMap<>();
     private final Set<UUID> justSwitched = new HashSet<>();
 
+    private int megaTurn = -1;
+
     @Override
     public ShowdownActionResponse choose(ActiveBattlePokemon active, PokemonBattle battle, BattleSide side,
                                          ShowdownMoveset moveset, boolean forceSwitch) {
+        try {
+            return decide(active, battle, side, moveset, forceSwitch);
+        } catch (RuntimeException e) {
+            // Un fallo de la IA nunca debe congelar el combate
+            LOG.error("KEKEMON IA fallo; se usa una elección de respaldo", e);
+            return moveset == null && !forceSwitch ? PassActionResponse.INSTANCE
+                    : new RandomBattleAI().choose(active, battle, side, moveset, forceSwitch);
+        }
+    }
+
+    private ShowdownActionResponse decide(ActiveBattlePokemon active, PokemonBattle battle, BattleSide side,
+                                          ShowdownMoveset moveset, boolean forceSwitch) {
         List<BattlePokemon> foes = new ArrayList<>();
         for (ActiveBattlePokemon foe : side.getOppositeSide().getActivePokemon()) {
             if (foe.getBattlePokemon() != null && foe.getBattlePokemon().getHealth() > 0) foes.add(foe.getBattlePokemon());
         }
         BattlePokemon me = active.getBattlePokemon();
-        if (forceSwitch || me == null || me.getHealth() <= 0) return switchTo(best(active, foes));
+        if (forceSwitch) return switchTo(best(active, foes));
+        // En dobles, un puesto sin nada que hacer llega sin movimientos
+        if (moveset == null || me == null || me.getHealth() <= 0) return PassActionResponse.INSTANCE;
+        List<BattlePokemon> allies = new ArrayList<>();
+        for (ActiveBattlePokemon other : side.getActivePokemon()) {
+            BattlePokemon p = other.getBattlePokemon();
+            if (other != active && p != null && p.getHealth() > 0) allies.add(p);
+        }
 
         ShowdownActionResponse chosen = null;
-        double bestScore = -1;
+        double bestScore = -1000;
         boolean canKill = false;
         for (InBattleMove move : moveset.getMoves()) {
             if (!move.canBeUsed() && !move.mustBeUsed()) continue;
@@ -76,6 +103,13 @@ public final class TrainerAI implements BattleAI {
                     ? java.util.Collections.singletonList(null) : targets;
             for (Targetable target : options) {
                 double score = score(me, move.getId(), t, target, foes, battle);
+                // Terremoto, Surf y similares también golpean al compañero
+                if (t != null && t.getPower() > 0 && t.getTarget() == MoveTarget.allAdjacent) {
+                    for (BattlePokemon ally : allies) {
+                        double hurt = damage(me, t, ally);
+                        score -= Math.min(hurt, 1) * 90 + (hurt >= 1 ? 60 : 0);
+                    }
+                }
                 if (t != null && t.getPower() > 0 && score >= 100) canKill = true;
                 score *= 0.93 + ThreadLocalRandom.current().nextDouble() * 0.14;
                 ShowdownActionResponse response = new MoveActionResponse(move.getId(),
@@ -101,6 +135,16 @@ public final class TrainerAI implements BattleAI {
         String id = ((MoveActionResponse) chosen).getMoveName();
         lastMove.put(me.getUuid(), id);
         if (ONCE.contains(id)) used.add(id);
+        // Megaevoluciona en cuanto puede (una sola petición por turno en dobles)
+        if (moveset.getCanMegaEvo() && megaTurn != battle.getTurn()) {
+            MoveActionResponse plain = (MoveActionResponse) chosen;
+            var mega = new MoveActionResponse(plain.getMoveName(), plain.getTargetPnx(),
+                    ShowdownMoveset.Gimmick.MEGA_EVOLUTION.getId());
+            if (mega.isValid(active, moveset, false)) {
+                megaTurn = battle.getTurn();
+                return mega;
+            }
+        }
         return chosen;
     }
 
