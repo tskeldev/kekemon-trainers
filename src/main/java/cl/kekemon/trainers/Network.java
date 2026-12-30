@@ -173,5 +173,12 @@ public final class Network {
         npc.setCustomName(Component.literal(name));
         PlayerLookup.tracking(npc).forEach(p -> sendSkin(p, npc));
         tell(player, "Entrenador guardado");
+        if (!team.isEmpty()) {
+            var missing = TeamBuilder.missingModels(TeamBuilder.build(team).pokemon());
+            if (!missing.isEmpty()) {
+                tell(player, "Aviso: Cobblemon no trae modelo para " + String.join(", ", missing)
+                        + ". Sin un addon de modelos se verán como sustituto");
+            }
+        }
     }
 }

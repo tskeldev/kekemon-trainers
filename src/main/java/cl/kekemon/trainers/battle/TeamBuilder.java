@@ -7,6 +7,7 @@ import cl.kekemon.trainers.paste.PasteSet;
 import com.cobblemon.mod.common.api.Priority;
 import com.cobblemon.mod.common.api.abilities.Abilities;
 import com.cobblemon.mod.common.api.moves.Moves;
+import com.cobblemon.mod.common.api.pokemon.feature.StringSpeciesFeature;
 import com.cobblemon.mod.common.api.pokemon.Natures;
 import com.cobblemon.mod.common.api.pokemon.stats.Stats;
 import com.cobblemon.mod.common.api.types.tera.TeraTypes;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /** Convierte el texto de Showdown en Pokémon reales. Cualquier dato no reconocido es un error. */
 public final class TeamBuilder {
@@ -51,13 +53,19 @@ public final class TeamBuilder {
         p.setForcedAspects(new HashSet<>(set.form.aspects()));
         p.updateAspects();
         p.initialize();
-        if (set.form.form() != null && !p.getForm().getName().equals(set.form.form())) {
+        fixStyles(p, set);
+        String expected = set.form.form() == null ? "Normal" : set.form.form();
+        if (!p.getForm().getName().equals(expected)) {
             errors.add(set.species + ": Cobblemon no aplicó la forma (quedó " + p.getForm().getName() + ")");
         }
         p.setLevel(set.level);
         if (set.nickname != null) p.setNickname(Component.literal(set.nickname));
         if ("M".equals(set.gender)) p.setGender(Gender.MALE);
         if ("F".equals(set.gender)) p.setGender(Gender.FEMALE);
+        // En Showdown "Indeedee" es macho e "Indeedee-F" hembra
+        if ("F".equals(set.form.form()) || "Female".equals(set.form.form())) p.setGender(Gender.FEMALE);
+        else if (set.gender == null && p.getSpecies().getForms().stream()
+                .anyMatch(f -> f.getName().equals("F") || f.getName().equals("Female"))) p.setGender(Gender.MALE);
         p.setShiny(set.shiny);
         p.setFriendship(set.happiness, true);
         p.setGmaxFactor(set.gigantamax);
@@ -99,6 +107,39 @@ public final class TeamBuilder {
         }
         p.heal();
         return p;
+    }
+
+    /** Estilo que corresponde a la forma base cuando el juego lo sortea. */
+    private static final Map<String, String> BASE_STYLE = Map.of(
+            "Oricorio", "baile", "Urshifu", "single_strike", "Ogerpon", "teal",
+            "Landorus", "incarnate", "Thundurus", "incarnate", "Tornadus", "incarnate", "Enamorus", "incarnate");
+
+    /**
+     * Cobblemon sortea algunas características (estilo de Oricorio, etc.) al crear el Pokémon.
+     * Aquí se reemplaza el valor sorteado por el que pide el equipo.
+     */
+    private static void fixStyles(Pokemon p, PasteSet set) {
+        for (var feature : p.getFeatures()) {
+            if (!(feature instanceof StringSpeciesFeature choice)) continue;
+            String current = choice.getValue();
+            String suffix = p.getAspects().stream()
+                    .filter(a -> a.startsWith(current + "-") && !set.form.aspects().contains(a))
+                    .map(a -> a.substring(current.length())).findFirst().orElse(null);
+            if (suffix == null) continue;
+            String wanted = set.form.aspects().stream().filter(a -> a.endsWith(suffix))
+                    .map(a -> a.substring(0, a.length() - suffix.length())).findFirst()
+                    .orElse(set.form.form() == null ? BASE_STYLE.get(p.getSpecies().getName()) : null);
+            if (wanted == null) continue;
+            choice.setValue(wanted);
+            p.markFeatureDirty(choice);
+        }
+        p.updateAspects();
+    }
+
+    /** Especies que Cobblemon aún no trae con modelo propio. */
+    public static List<String> missingModels(List<Pokemon> team) {
+        return team.stream().filter(p -> !p.getSpecies().getImplemented())
+                .map(p -> p.getSpecies().getName()).distinct().toList();
     }
 
     /** Busca el objeto ignorando guiones bajos; prioriza Cobblemon, luego otros mods. */

@@ -1,7 +1,12 @@
 package cl.kekemon.trainers;
 
 import cl.kekemon.trainers.battle.TeamBuilder;
+import com.cobblemon.mod.common.battles.BattleRegistry;
+import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /** Prueba automática en GitHub: solo corre si existe la variable KEKEMON_SELFTEST. */
 final class SelfTest {
@@ -11,22 +16,52 @@ final class SelfTest {
         if (System.getenv("KEKEMON_SELFTEST") == null) return;
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (++ticks != 100) return;
-            String[] species = {"Raichu-Alola", "Rotom-Wash", "Rotom-Heat", "Oricorio-Pom-Pom", "Oricorio-Pa'u",
-                    "Oricorio-Sensu", "Ninetales-Alola", "Urshifu-Rapid-Strike", "Weezing-Galar", "Zoroark-Hisui",
-                    "Tauros-Paldea-Aqua", "Ogerpon-Wellspring", "Indeedee-F", "Landorus-Therian", "Necrozma-Dusk-Mane"};
-            for (String name : species) {
-                var team = TeamBuilder.build(name + " @ Leftovers\nLevel: 50\nEVs: 252 HP / 252 SpA\nModest Nature\nTera Type: Water\n- Protect");
-                String result = team.errors().isEmpty()
-                        ? "OK " + team.pokemon().get(0).getForm().getName() + " " + team.pokemon().get(0).getAspects()
-                        : "ERROR " + team.errors();
-                System.out.println("SELFTEST " + name + ": " + result);
+            String[][] forms = {{"Raichu", "Normal"}, {"Raichu-Alola", "Alola"}, {"Rotom", "Normal"}, {"Rotom-Wash", "Wash"},
+                    {"Rotom-Heat", "Heat"}, {"Oricorio", "Normal"}, {"Oricorio-Pom-Pom", "Pom-Pom"}, {"Oricorio-Pa'u", "Pa'u"},
+                    {"Oricorio-Sensu", "Sensu"}, {"Ninetales-Alola", "Alola"}, {"Urshifu", "Normal"},
+                    {"Urshifu-Rapid-Strike", "Rapid-Strike"}, {"Zoroark-Hisui", "Hisui"}, {"Tauros-Paldea-Aqua", "Paldea-Aqua"},
+                    {"Ogerpon", "Normal"}, {"Ogerpon-Wellspring", "Wellspring"}, {"Indeedee", "Normal"}, {"Indeedee-F", "F"},
+                    {"Landorus", "Normal"}, {"Landorus-Therian", "Therian"}, {"Necrozma-Dusk-Mane", "Dusk-Mane"}};
+            for (String[] test : forms) {
+                Set<String> results = new LinkedHashSet<>();
+                for (int i = 0; i < 8; i++) {
+                    var team = TeamBuilder.build(test[0] + "\n- Protect");
+                    results.add(team.errors().isEmpty() ? team.pokemon().get(0).getForm().getName() : team.errors().toString());
+                }
+                System.out.println("SELFTEST " + (results.equals(Set.of(test[1])) ? "OK " : "FALLA ") + test[0] + " " + results);
             }
-            for (String n : new String[]{"Oricorio", "Urshifu", "Ogerpon", "Landorus", "Necrozma"}) {
-                var sp = CobblemonCatalog.species(n);
-                if (sp == null) { System.out.println("SELFTEST DUMP " + n + " no existe"); continue; }
-                System.out.println("SELFTEST DUMP " + n + " implemented=" + sp.getImplemented() + " features=" + sp.getFeatures() + " forms="
-                        + sp.getForms().stream().map(f -> f.getName() + f.getAspects()).toList());
-            }
+            var full = TeamBuilder.build("""
+                    Incineroar @ Sitrus Berry
+                    Ability: Intimidate
+                    Level: 50
+                    Tera Type: Ghost
+                    EVs: 252 HP / 4 Atk / 252 SpD
+                    Careful Nature
+                    - Fake Out
+                    - Flare Blitz
+                    - Knock Off
+                    - Parting Shot
+
+                    Garchomp @ Life Orb
+                    Ability: Rough Skin
+                    EVs: 252 Atk / 4 SpD / 252 Spe
+                    Jolly Nature
+                    IVs: 0 SpA
+                    - Swords Dance
+                    - Earthquake
+                    - Dragon Claw
+                    - Protect
+
+                    Rotom-Wash @ Choice Scarf
+                    Ability: Levitate
+                    - Hydro Pump
+                    - Thunderbolt
+                    - Volt Switch
+                    - Trick
+                    """);
+            System.out.println("SELFTEST EQUIPO errores=" + full.errors());
+            System.out.println("SELFTEST PACK " + BattleRegistry.INSTANCE.packTeam(
+                    full.pokemon().stream().map(BattlePokemon.Companion::safeCopyOf).toList()));
             System.out.println("SELFTEST FIN");
             server.halt(false);
         });
