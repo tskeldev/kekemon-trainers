@@ -5,7 +5,14 @@ import cl.kekemon.trainers.battle.TeamBuilder;
 import cl.kekemon.trainers.battle.TrainerActor;
 import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
 import com.cobblemon.mod.common.battles.BattleFormat;
+import com.cobblemon.mod.common.api.battles.model.ai.BattleAI;
+import com.cobblemon.mod.common.battles.ActiveBattlePokemon;
 import com.cobblemon.mod.common.battles.BattleSide;
+import com.cobblemon.mod.common.battles.MoveActionResponse;
+import com.cobblemon.mod.common.battles.ShowdownActionResponse;
+import com.cobblemon.mod.common.battles.ShowdownMoveset;
+import com.cobblemon.mod.common.battles.ai.StrongBattleAI;
+import com.cobblemon.mod.common.net.messages.client.battle.BattleHealthChangePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -72,12 +79,34 @@ final class SelfTest {
         return TeamBuilder.build(paste).pokemon().stream().map(BattlePokemon.Companion::safeCopyOf).toList();
     }
 
+    private static BattleAI logged(BattleAI ai) {
+        return new BattleAI() {
+            private int calls;
+
+            @Override
+            public ShowdownActionResponse choose(ActiveBattlePokemon active, PokemonBattle b, BattleSide side,
+                                                 ShowdownMoveset moves, boolean forceSwitch) {
+                var response = ai.choose(active, b, side, moves, forceSwitch);
+                if (calls++ < 6) {
+                    System.out.println("SELFTEST ELIGE turno=" + b.getTurn() + " "
+                            + (response instanceof MoveActionResponse m ? m.getMoveName() + " " + m.getTargetPnx()
+                            : response.getClass().getSimpleName()));
+                }
+                return response;
+            }
+
+            @Override
+            public void onHealthChange(BattleHealthChangePacket packet) {}
+        };
+    }
+
     private static TrainerActor actor(ServerLevel level, int x, int z, String paste) {
         var npc = KekemonTrainers.TRAINER.create(level);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         npc.moveTo(x, y, z, 0, 0);
         level.addFreshEntity(npc);
-        return new TrainerActor(npc, team(paste), new TrainerAI());
+        BattleAI ai = stage == 0 ? new StrongBattleAI(5) : new TrainerAI();
+        return new TrainerActor(npc, team(paste), logged(ai));
     }
 
     /** Dos IA combaten entre sí: primero individual y luego dobles. */
@@ -88,7 +117,7 @@ final class SelfTest {
             level.setChunkForced(spawn.getX() >> 4, spawn.getZ() >> 4, true);
             first = actor(level, spawn.getX() - 4, spawn.getZ(), TEAM_A);
             second = actor(level, spawn.getX() + 4, spawn.getZ(), TEAM_B);
-            var format = stage == 0 ? BattleFormat.Companion.getGEN_9_SINGLES() : BattleFormat.Companion.getGEN_9_DOUBLES();
+            var format = stage < 2 ? BattleFormat.Companion.getGEN_9_SINGLES() : BattleFormat.Companion.getGEN_9_DOUBLES();
             var result = BattleRegistry.startBattle(format, new BattleSide(first), new BattleSide(second), false);
             result.ifSuccessful(b -> {
                 battle = b;
@@ -110,14 +139,15 @@ final class SelfTest {
                     + " pedidoA=" + (first.getRequest() != null) + " respuestasA=" + first.getResponses()
                     + " activosA=" + first.getActivePokemon().size() + " enviando=" + first.getStillSendingOutCount());
         }
-        if (!over && ticks - started < 2400) return;
-        System.out.println("SELFTEST COMBATE " + (stage == 0 ? "individual" : "dobles") + " terminado=" + over
+        if (!over && ticks - started < 1200) return;
+        System.out.println("SELFTEST COMBATE " + new String[]{"control-cobblemon", "individual", "dobles"}[stage] + " terminado=" + over
                 + " turnos=" + battle.getTurn() + " ganadores=" + battle.getWinners().stream().map(a -> a.getName().getString()).toList()
                 + " vivosA=" + first.getPokemonList().stream().filter(p -> p.getHealth() > 0).count()
                 + " vivosB=" + second.getPokemonList().stream().filter(p -> p.getHealth() > 0).count());
-        battle.getShowdownMessages().stream().filter(m -> m.contains("|switch|") || m.contains("|move|") || m.contains("|error"))
-                .limit(14).forEach(m -> System.out.println("SELFTEST LOG " + m.replace("\n", " / ")));
-        if (stage++ == 0) battle = null;
+        var messages = battle.getShowdownMessages();
+        messages.subList(Math.max(0, messages.size() - (over ? 4 : 8)), messages.size())
+                .forEach(m -> System.out.println("SELFTEST LOG " + m.replace("\n", " / ")));
+        if (stage++ < 2) battle = null;
         else finish(server);
     }
 
