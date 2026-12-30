@@ -25,13 +25,19 @@ jobs:
         with:
           name: kekemon-trainers
           path: build/libs/*.jar
-      - name: Probar en un servidor con Cobblemon
+      - name: Probar el .jar en un servidor Fabric real con Cobblemon
         run: |
-          mkdir -p run && echo eula=true > run/eula.txt
-          timeout 600 gradle runServer > server.log 2>&1 || true
-          grep -A15 'Incompatible mods' server.log | head -30 || true
-          grep -E 'SELFTEST|Exception|ERROR' server.log | head -60 || true
-          grep -iE -A8 'suggested solution|potential solution|More details' server.log | head -30 || true
-          grep -q 'SELFTEST FIN' server.log || { echo ==TAIL==; tail -80 server.log; exit 1; }
+          mkdir -p server/mods && cd server && echo eula=true > eula.txt
+          curl -fsSL -o server.jar https://meta.fabricmc.net/v2/versions/loader/1.21.1/0.17.2/1.0.1/server/jar
+          M=https://api.modrinth.com/maven/maven/modrinth
+          curl -fsSL -o mods/cobblemon.jar $M/cobblemon/PdOzYHKU/cobblemon-PdOzYHKU.jar
+          F=https://maven.fabricmc.net/net/fabricmc
+          curl -fsSL -o mods/fabric-api.jar $F/fabric-api/fabric-api/0.116.6+1.21.1/fabric-api-0.116.6+1.21.1.jar
+          curl -fsSL -o mods/flk.jar $F/fabric-language-kotlin/1.13.6+kotlin.2.2.20/fabric-language-kotlin-1.13.6+kotlin.2.2.20.jar
+          cp ../build/libs/kekemon-trainers-*.jar mods/
+          rm -f mods/*-sources.jar
+          timeout 600 java -Xmx3G -jar server.jar nogui > server.log 2>&1 || true
+          grep -E 'SELFTEST' server.log || true
+          grep -q 'SELFTEST FIN' server.log || { echo ==TAIL==; grep -vE '^\s+at ' server.log | tail -40; exit 1; }
         env:
           KEKEMON_SELFTEST: '1'
