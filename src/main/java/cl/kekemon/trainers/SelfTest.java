@@ -20,6 +20,7 @@ import com.cobblemon.mod.common.battles.BattleRegistry;
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -79,6 +80,10 @@ final class SelfTest {
         return TeamBuilder.build(paste).pokemon().stream().map(BattlePokemon.Companion::safeCopyOf).toList();
     }
 
+    private record Pending(int at, Runnable run) {}
+
+    private static final List<Pending> pending = new ArrayList<>();
+
     private static BattleAI logged(BattleAI ai) {
         return new BattleAI() {
             private int calls;
@@ -106,7 +111,15 @@ final class SelfTest {
         npc.moveTo(x, y, z, 0, 0);
         level.addFreshEntity(npc);
         BattleAI ai = stage == 0 ? new StrongBattleAI(5) : new TrainerAI();
-        return new TrainerActor(npc, team(paste), logged(ai));
+        if (!paste.equals(TEAM_B)) return new TrainerActor(npc, team(paste), logged(ai));
+        // Este lado elige un segundo después, como haría un jugador
+        return new TrainerActor(npc, team(paste), logged(ai)) {
+            @Override
+            public void onChoiceRequested() {
+                Runnable choose = super::onChoiceRequested;
+                pending.add(new Pending(ticks + 20, choose));
+            }
+        };
     }
 
     /** Dos IA combaten entre sí: primero individual y luego dobles. */
@@ -130,6 +143,12 @@ final class SelfTest {
             }
             return;
         }
+        for (Pending p : List.copyOf(pending)) {
+            if (p.at() <= ticks) {
+                pending.remove(p);
+                p.run().run();
+            }
+        }
         boolean over = battle.getEnded();
         if ((ticks - started) % 600 == 599) {
             System.out.println("SELFTEST ESTADO turno=" + battle.getTurn() + " entidadesA="
@@ -139,7 +158,7 @@ final class SelfTest {
                     + " pedidoA=" + (first.getRequest() != null) + " respuestasA=" + first.getResponses()
                     + " activosA=" + first.getActivePokemon().size() + " enviando=" + first.getStillSendingOutCount());
         }
-        if (!over && ticks - started < 1200) return;
+        if (!over && ticks - started < 2000) return;
         System.out.println("SELFTEST COMBATE " + new String[]{"control-cobblemon", "individual", "dobles"}[stage] + " terminado=" + over
                 + " turnos=" + battle.getTurn() + " ganadores=" + battle.getWinners().stream().map(a -> a.getName().getString()).toList()
                 + " vivosA=" + first.getPokemonList().stream().filter(p -> p.getHealth() > 0).count()
@@ -147,6 +166,7 @@ final class SelfTest {
         var messages = battle.getShowdownMessages();
         messages.subList(Math.max(0, messages.size() - (over ? 4 : 8)), messages.size())
                 .forEach(m -> System.out.println("SELFTEST LOG " + m.replace("\n", " / ")));
+        pending.clear();
         if (stage++ < 2) battle = null;
         else finish(server);
     }
