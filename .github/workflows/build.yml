@@ -29,7 +29,9 @@ jobs:
         run: |
           mkdir -p run && echo eula=true > run/eula.txt
           timeout 600 gradle runServer > server.log 2>&1 || true
-          grep -E 'SELFTEST|Exception|ERROR' server.log | head -60
+          grep -A15 'Incompatible mods' server.log | head -30 || true
+          grep -E 'SELFTEST|Exception|ERROR' server.log | head -60 || true
+          grep -iE -A8 'suggested solution|potential solution|More details' server.log | head -30 || true
           grep -q 'SELFTEST FIN' server.log
         env:
           KEKEMON_SELFTEST: '1'
