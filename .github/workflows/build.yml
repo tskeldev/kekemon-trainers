@@ -38,6 +38,7 @@ jobs:
           rm -f mods/*-sources.jar
           timeout 600 java -Xmx3G -jar server.jar nogui > server.log 2>&1 || true
           grep -E 'SELFTEST' server.log || true
+          echo ==ERR==; grep -A14 -E 'Exception|cl\.kekemon|Server thread/(ERROR|FATAL)' server.log | head -80 || true
           grep -q 'SELFTEST FIN' server.log || { echo ==TAIL==; grep -vE '^\s+at ' server.log | tail -40; exit 1; }
         env:
           KEKEMON_SELFTEST: '1'
