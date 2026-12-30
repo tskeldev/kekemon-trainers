@@ -1,24 +1,23 @@
-name: Compilar mod
-on: [push, workflow_dispatch]
+name: API
+on: [push]
 jobs:
-  build:
+  dump:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
+        with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.12'
-      - name: Probar lector de Pokepaste
+        with: { gradle-version: '8.12' }
+      - run: gradle build -q
+      - name: javap
         run: |
-          javac -encoding UTF-8 -d out src/main/java/cl/kekemon/trainers/paste/*.java src/test/java/PasteParserTest.java
-          java -cp out PasteParserTest
-      - name: Compilar
-        run: gradle build --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kekemon-trainers
-          path: build/libs/*.jar
+          JAR=$(find . ~/.gradle -name '*.jar' -path '*remapped*' -name '*cobblemon*' ! -name '*sources*' | head -1)
+          echo $JAR
+          unzip -Z1 $JAR | grep -E '^com/cobblemon/mod/common/(battles|api/battles|api/storage/party|api/moves|api/events/battles)' | grep -v '\$' > /tmp/l
+          wc -l /tmp/l
+          P=com.cobblemon.mod.common
+          CP=$JAR:$(find ~/.gradle -name '*kotlin-stdlib*.jar' | head -1)
+          javap -cp $CP $P.battles.BattleBuilder $P.battles.BattleFormat $P.battles.BattleRegistry $P.api.battles.model.PokemonBattle $P.api.battles.model.actor.BattleActor $P.api.battles.model.actor.AIBattleActor $P.api.battles.model.ai.BattleAI $P.battles.actor.TrainerBattleActor $P.battles.actor.PlayerBattleActor $P.battles.ActiveBattlePokemon $P.battles.pokemon.BattlePokemon $P.battles.ShowdownMoveset $P.battles.InBattleMove $P.battles.ShowdownActionResponse $P.battles.MoveActionResponse $P.battles.SwitchActionResponse $P.battles.PassActionResponse $P.battles.ShowdownActionRequest $P.battles.ShowdownSide $P.battles.ShowdownPokemon $P.battles.Targetable $P.battles.MoveTarget $P.battles.BattleSide $P.battles.ai.StrongBattleAI $P.battles.BattleStartResult $P.battles.ErroredBattleStart
+          javap -cp $CP $P.pokemon.Pokemon $P.api.pokemon.PokemonProperties $P.api.moves.Moves $P.api.moves.MoveTemplate $P.api.moves.Move $P.api.moves.MoveSet $P.api.abilities.Abilities $P.api.abilities.AbilityTemplate $P.api.pokemon.Natures $P.pokemon.EVs $P.pokemon.IVs $P.api.pokemon.stats.Stats $P.api.types.tera.TeraTypes $P.api.events.CobblemonEvents $P.api.events.battles.BattleVictoryEvent $P.api.events.battles.BattleFaintedEvent $P.api.events.battles.BattleFledEvent $P.api.storage.party.PartyStore $P.api.storage.party.PlayerPartyStore $P.util.PlayerExtensionsKt $P.Cobblemon $P.pokemon.FormData $P.api.pokemon.feature.StringSpeciesFeature $P.api.pokemon.feature.FlagSpeciesFeature
+          cat /tmp/l
