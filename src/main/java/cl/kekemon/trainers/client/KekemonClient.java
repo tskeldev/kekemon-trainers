@@ -1,0 +1,16 @@
+package cl.kekemon.trainers.client;
+
+import cl.kekemon.trainers.KekemonTrainers;
+import cl.kekemon.trainers.Network;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+
+public final class KekemonClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        EntityRendererRegistry.register(KekemonTrainers.TRAINER, TrainerRenderer::new);
+        ClientPlayNetworking.registerGlobalReceiver(Network.OpenConfig.TYPE, (payload, context) ->
+                context.client().setScreen(new TrainerConfigScreen(payload.entityId(), payload.name())));
+    }
+}

@@ -5,7 +5,9 @@
   "name": "KEKEMON Trainers",
   "description": "NPCs entrenadores configurables para Cobblemon",
   "environment": "*",
-  "entrypoints": { "main": ["cl.kekemon.trainers.KekemonTrainers"] },
+  "entrypoints": { "main": ["cl.kekemon.trainers.KekemonTrainers"],
+    "client": ["cl.kekemon.trainers.client.KekemonClient"]
+  },
   "depends": {
     "minecraft": "1.21.1",
     "fabricloader": ">=0.16.0",

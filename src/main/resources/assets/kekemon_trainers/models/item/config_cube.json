@@ -1,0 +1,1 @@
+{"parent": "minecraft:item/generated", "textures": {"layer0": "kekemon_trainers:item/cube_mover"}, "overrides": [{"predicate": {"custom_model_data": 1}, "model": "kekemon_trainers:item/cube_eliminar"}, {"predicate": {"custom_model_data": 2}, "model": "kekemon_trainers:item/cube_configurar"}]}
