@@ -23,7 +23,8 @@ final class SelfTest {
             }
             for (String n : new String[]{"Oricorio", "Urshifu", "Ogerpon", "Landorus", "Necrozma"}) {
                 var sp = CobblemonCatalog.species(n);
-                System.out.println("SELFTEST DUMP " + n + " features=" + sp.getFeatures() + " forms="
+                if (sp == null) { System.out.println("SELFTEST DUMP " + n + " no existe"); continue; }
+                System.out.println("SELFTEST DUMP " + n + " implemented=" + sp.getImplemented() + " features=" + sp.getFeatures() + " forms="
                         + sp.getForms().stream().map(f -> f.getName() + f.getAspects()).toList());
             }
             System.out.println("SELFTEST FIN");
