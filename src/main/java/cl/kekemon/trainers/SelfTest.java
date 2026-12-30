@@ -21,6 +21,11 @@ final class SelfTest {
                         : "ERROR " + team.errors();
                 System.out.println("SELFTEST " + name + ": " + result);
             }
+            for (String n : new String[]{"Oricorio", "Urshifu", "Ogerpon", "Landorus", "Necrozma"}) {
+                var sp = CobblemonCatalog.species(n);
+                System.out.println("SELFTEST DUMP " + n + " features=" + sp.getFeatures() + " forms="
+                        + sp.getForms().stream().map(f -> f.getName() + f.getAspects()).toList());
+            }
             System.out.println("SELFTEST FIN");
             server.halt(false);
         });
