@@ -111,12 +111,16 @@ final class SelfTest {
         npc.moveTo(x, y, z, 0, 0);
         level.addFreshEntity(npc);
         BattleAI ai = stage == 0 ? new StrongBattleAI(5) : new TrainerAI();
-        if (!paste.equals(TEAM_B)) return new TrainerActor(npc, team(paste), logged(ai));
+        if (!paste.equals(TEAM_A)) return new TrainerActor(npc, team(paste), logged(ai));
         // Este lado elige un segundo después, como haría un jugador
         return new TrainerActor(npc, team(paste), logged(ai)) {
             @Override
             public void onChoiceRequested() {
-                Runnable choose = super::onChoiceRequested;
+                Runnable base = super::onChoiceRequested;
+                Runnable choose = () -> {
+                    System.out.println("SELFTEST LOG jugador-simulado pedido=" + (getRequest() != null) + " debeElegir=" + getMustChoose() + " turno=" + getBattle().getTurn());
+                    base.run();
+                };
                 pending.add(new Pending(ticks + 20, choose));
             }
         };
