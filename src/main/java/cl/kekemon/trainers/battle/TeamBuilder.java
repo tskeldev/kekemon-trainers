@@ -54,10 +54,6 @@ public final class TeamBuilder {
         p.updateAspects();
         p.initialize();
         fixStyles(p, set);
-        String expected = set.form.form() == null ? "Normal" : set.form.form();
-        if (!p.getForm().getName().equals(expected)) {
-            errors.add(set.species + ": Cobblemon no aplicó la forma (quedó " + p.getForm().getName() + ")");
-        }
         p.setLevel(set.level);
         if (set.nickname != null) p.setNickname(Component.literal(set.nickname));
         if ("M".equals(set.gender)) p.setGender(Gender.MALE);
@@ -66,12 +62,19 @@ public final class TeamBuilder {
         if ("F".equals(set.form.form()) || "Female".equals(set.form.form())) p.setGender(Gender.FEMALE);
         else if (set.gender == null && p.getSpecies().getForms().stream()
                 .anyMatch(f -> f.getName().equals("F") || f.getName().equals("Female"))) p.setGender(Gender.MALE);
+        p.updateAspects();
+        String expected = set.form.form() == null ? "Normal" : set.form.form();
+        if (!p.getForm().getName().equals(expected)) {
+            errors.add(set.species + ": Cobblemon no aplicó la forma (quedó " + p.getForm().getName() + ")");
+        }
         p.setShiny(set.shiny);
         p.setFriendship(set.happiness, true);
         p.setGmaxFactor(set.gigantamax);
 
-        if (set.nature != null) {
-            var nature = Natures.getNature(set.nature.toLowerCase(Locale.ROOT));
+        {
+            // Sin naturaleza en el texto, Showdown usa una neutra
+            String natureName = set.nature == null ? "serious" : set.nature;
+            var nature = Natures.getNature(natureName.toLowerCase(Locale.ROOT));
             if (nature == null) errors.add(set.species + ": naturaleza desconocida " + set.nature);
             else p.setNature(nature);
         }
