@@ -1,45 +1,244 @@
 package cl.kekemon.trainers.client;
 
 import cl.kekemon.trainers.Network;
+import cl.kekemon.trainers.TrainerConfig;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
-public class TrainerConfigScreen extends Screen {
-    private final int entityId;
-    private final String initialName;
-    private EditBox name;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
-    public TrainerConfigScreen(int entityId, String name) {
+public class TrainerConfigScreen extends Screen {
+    private static final String[] TABS = {"General", "Equipo", "Diálogos", "Reglas", "Premios"};
+    private static final String[] DIALOG_LABELS = {"Saludo al empezar", "Cuando él gana",
+            "Cuando él pierde", "Cuando le queda 1 Pokémon"};
+
+    private final int entityId;
+    private final CompoundTag draft;
+    private String name;
+    private String skinSource = "";
+    private String status = "";
+    private int tab;
+    /** -1 = equipo completo; 0 a 5 = un Pokémon. */
+    private int slot = -1;
+    private final List<String[]> labels = new ArrayList<>();
+
+    public TrainerConfigScreen(Network.OpenConfig data) {
         super(Component.literal("Configurar entrenador"));
-        this.entityId = entityId;
-        this.initialName = name;
+        entityId = data.entityId();
+        name = data.name();
+        draft = data.settings().copy();
+    }
+
+    private int left() { return width / 2 - 154; }
+
+    private Button button(String text, int x, int y, int w, Runnable action) {
+        return addRenderableWidget(Button.builder(Component.literal(text), b -> action.run()).bounds(x, y, w, 20).build());
+    }
+
+    private void label(String text, int x, int y) {
+        labels.add(new String[]{text, String.valueOf(x), String.valueOf(y)});
+    }
+
+    private EditBox field(int x, int y, int w, int max, String value, Consumer<String> save) {
+        EditBox box = new EditBox(font, x, y, w, 18, Component.empty());
+        box.setMaxLength(max);
+        box.setValue(value);
+        box.setResponder(save);
+        return addRenderableWidget(box);
+    }
+
+    private void area(int x, int y, int w, int h, String value, Consumer<String> save) {
+        MultiLineEditBox box = new MultiLineEditBox(font, x, y, w, h, Component.empty(), Component.empty());
+        box.setCharacterLimit(8000);
+        box.setValue(value);
+        box.setValueListener(save);
+        addRenderableWidget(box);
+    }
+
+    private void toggle(String text, String key, int x, int y, int w, String on, String off) {
+        button(text + ": " + (draft.getBoolean(key) ? on : off), x, y, w, () -> {
+            draft.putBoolean(key, !draft.getBoolean(key));
+            rebuildWidgets();
+        });
+    }
+
+    private void show(int newTab) {
+        tab = newTab;
+        rebuildWidgets();
     }
 
     @Override
     protected void init() {
-        String current = name == null ? initialName : name.getValue();
-        name = new EditBox(font, width / 2 - 100, height / 2 - 20, 200, 20, Component.literal("Nombre"));
-        name.setMaxLength(Network.MAX_NAME);
-        name.setValue(current);
-        addRenderableWidget(name);
-        addRenderableWidget(Button.builder(Component.literal("Guardar"), button -> {
-            ClientPlayNetworking.send(new Network.SaveConfig(entityId, name.getValue()));
-            onClose();
-        }).bounds(width / 2 - 100, height / 2 + 12, 98, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Cancelar"), button -> onClose())
-                .bounds(width / 2 + 2, height / 2 + 12, 98, 20).build());
-        setInitialFocus(name);
+        labels.clear();
+        int x = left();
+        for (int i = 0; i < TABS.length; i++) {
+            int index = i;
+            button(TABS[i], x + i * 62, 6, 60, () -> show(index)).active = i != tab;
+        }
+        switch (tab) {
+            case 0 -> general(x);
+            case 1 -> team(x);
+            case 2 -> dialogs(x);
+            case 3 -> rules(x);
+            default -> rewards(x);
+        }
+        button("Guardar", width / 2 - 100, height - 24, 98, this::save);
+        button("Cerrar", width / 2 + 2, height - 24, 98, this::onClose);
+    }
+
+    private void general(int x) {
+        label("Nombre", x, 34);
+        field(x, 45, 308, Network.MAX_NAME, name, v -> name = v);
+        label("Skin: pega un enlace a un PNG o la ruta de un archivo", x, 72);
+        field(x, 83, 236, 500, skinSource, v -> skinSource = v);
+        button("Aplicar", x + 240, 82, 68, this::loadSkin);
+        label("También puedes arrastrar el PNG (64x64) sobre esta ventana", x, 108);
+        toggle("Brazos", "slim", x, 124, 150, "finos", "normales");
+    }
+
+    private List<String> blocks() {
+        List<String> list = new ArrayList<>();
+        for (String block : draft.getString("team").replace("\r", "").split("\n\\s*\n")) {
+            if (!block.isBlank()) list.add(block.strip());
+        }
+        return list;
+    }
+
+    private void setBlock(int index, String value) {
+        List<String> list = blocks();
+        // Los huecos vacíos se descartan al guardar
+        while (list.size() <= index) list.add("");
+        list.set(index, value.replaceAll("\n\\s*\n", "\n"));
+        list.removeIf(String::isBlank);
+        draft.putString("team", String.join("\n\n", list));
+    }
+
+    private void team(int x) {
+        List<String> list = blocks();
+        button("Todo", x, 30, 50, () -> { slot = -1; rebuildWidgets(); }).active = slot != -1;
+        for (int i = 0; i < 6; i++) {
+            int index = i;
+            button(String.valueOf(i + 1) + (i < list.size() ? "" : " +"), x + 54 + i * 42, 30, 40,
+                    () -> { slot = index; rebuildWidgets(); }).active = slot != i;
+        }
+        // Un hueco vacío siempre edita la siguiente posición libre
+        if (slot > list.size()) slot = list.size();
+        label(slot < 0 ? "Pega el equipo de Showdown o un enlace de pokepast.es" : "Pokémon " + (slot + 1)
+                + ": edita cualquier dato (formato Showdown)", x, 54);
+        int h = height - 66 - 30;
+        if (slot < 0) {
+            area(x, 65, 308, h, draft.getString("team"), v -> draft.putString("team", v));
+        } else {
+            int current = slot;
+            area(x, 65, 308, h, current < list.size() ? list.get(current) : "", v -> setBlock(current, v));
+        }
+    }
+
+    private void dialogs(int x) {
+        for (int i = 0; i < 4; i++) {
+            String key = TrainerConfig.DIALOGS[i];
+            int y = 30 + i * 38;
+            label(DIALOG_LABELS[i], x, y);
+            field(x, y + 11, 220, 200, draft.getString("d_" + key), v -> draft.putString("d_" + key, v));
+            toggle("Ver", "p_" + key, x + 224, y + 10, 84, "todos", "rival");
+        }
+        label("{jugador} se cambia por el nombre del rival", x, 184);
+    }
+
+    private void rules(int x) {
+        toggle("Nivel 50", "level50", x, 34, 308, "sí", "no");
+        toggle("Orden del equipo", "random", x, 58, 308, "aleatorio", "como está escrito");
+        toggle("Formato", "doubles", x, 82, 308, "dobles (VGC)", "individual");
+        label("Victorias máximas por jugador (0 = sin límite)", x, 112);
+        field(x, 123, 80, 4, String.valueOf(draft.getInt("maxWins")), v -> {
+            if (v.matches("\\d{0,4}")) draft.putInt("maxWins", v.isEmpty() ? 0 : Integer.parseInt(v));
+        });
+    }
+
+    private void rewards(int x) {
+        label("Un premio por línea: cobblemon:rare_candy 3", x, 32);
+        label("o un comando: /xp add {jugador} 10", x, 43);
+        area(x, 56, 308, height - 56 - 32, draft.getString("rewards"), v -> draft.putString("rewards", v));
+    }
+
+    private void save() {
+        ClientPlayNetworking.send(new Network.SaveConfig(entityId, name, draft));
+        onClose();
+    }
+
+    @Override
+    public void onFilesDrop(List<Path> paths) {
+        if (tab != 0 || paths.isEmpty()) return;
+        skinSource = paths.get(0).toString();
+        loadSkin();
+        rebuildWidgets();
+    }
+
+    /** Lee el archivo o descarga el enlace en el equipo del jugador y lo envía al servidor. */
+    private void loadSkin() {
+        String source = skinSource.strip().replace("\"", "");
+        if (source.isEmpty()) return;
+        status = "Cargando skin...";
+        if (source.startsWith("https://") || source.startsWith("http://")) {
+            try {
+                var client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
+                var request = HttpRequest.newBuilder(URI.create(source)).timeout(Duration.ofSeconds(10)).build();
+                client.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream()).whenComplete((response, error) -> {
+                    byte[] data = null;
+                    if (error == null) {
+                        try (var in = response.body()) {
+                            data = in.readNBytes(Network.MAX_SKIN + 1);
+                        } catch (IOException ignored) {
+                            // se informa abajo
+                        }
+                    }
+                    byte[] result = data;
+                    minecraft.execute(() -> sendSkin(result));
+                });
+            } catch (IllegalArgumentException e) {
+                status = "Enlace no válido";
+            }
+            return;
+        }
+        try (var in = Files.newInputStream(Path.of(source))) {
+            sendSkin(in.readNBytes(Network.MAX_SKIN + 1));
+        } catch (IOException | RuntimeException e) {
+            status = "No se pudo leer el archivo";
+        }
+    }
+
+    private void sendSkin(byte[] data) {
+        if (data == null || !Network.isSkin(data)) {
+            status = "Debe ser un PNG de 64x64 (menos de 30 KB)";
+            return;
+        }
+        ClientPlayNetworking.send(new Network.UploadSkin(entityId, data));
+        status = "Skin enviada";
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(font, title, width / 2, height / 2 - 50, 0xFFFFFF);
-        graphics.drawString(font, "Nombre", width / 2 - 100, height / 2 - 32, 0xA0A0A0);
+        for (String[] l : labels) {
+            graphics.drawString(font, l[0], Integer.parseInt(l[1]), Integer.parseInt(l[2]), 0xD0D0D0);
+        }
+        if (tab == 0) graphics.drawString(font, status, left(), 150, 0xFFFF80);
     }
 
     @Override

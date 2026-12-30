@@ -11,6 +11,7 @@ public final class KekemonClient implements ClientModInitializer {
     public void onInitializeClient() {
         EntityRendererRegistry.register(KekemonTrainers.TRAINER, TrainerRenderer::new);
         ClientPlayNetworking.registerGlobalReceiver(Network.OpenConfig.TYPE, (payload, context) ->
-                context.client().setScreen(new TrainerConfigScreen(payload.entityId(), payload.name())));
+                context.client().setScreen(new TrainerConfigScreen(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(Network.Skin.TYPE, (payload, context) -> Skins.accept(payload));
     }
 }

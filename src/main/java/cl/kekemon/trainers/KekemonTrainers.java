@@ -1,5 +1,6 @@
 package cl.kekemon.trainers;
 
+import cl.kekemon.trainers.battle.Battles;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -69,6 +70,8 @@ public final class KekemonTrainers implements ModInitializer {
             tab.accept(CONFIG_CUBE);
         });
         Network.register();
+        Battles.register();
+        SelfTest.register();
         registerCube();
 
         // /kekemon forma Raichu-Alola
@@ -120,8 +123,7 @@ public final class KekemonTrainers implements ModInitializer {
                     npc.discard();
                     say(player, "NPC eliminado");
                 }
-                case CONFIGURAR -> ServerPlayNetworking.send((ServerPlayer) player,
-                        new Network.OpenConfig(npc.getId(), npc.getName().getString()));
+                case CONFIGURAR -> Network.open((ServerPlayer) player, npc);
             }
             return InteractionResult.SUCCESS;
         });

@@ -1,5 +1,8 @@
 name: Compilar mod
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,3 +25,11 @@ jobs:
         with:
           name: kekemon-trainers
           path: build/libs/*.jar
+      - name: Probar en un servidor con Cobblemon
+        run: |
+          mkdir -p run && echo eula=true > run/eula.txt
+          timeout 600 gradle runServer > server.log 2>&1 || true
+          grep -E 'SELFTEST|Exception|ERROR' server.log | head -60
+          grep -q 'SELFTEST FIN' server.log
+        env:
+          KEKEMON_SELFTEST: '1'

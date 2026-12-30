@@ -9,6 +9,13 @@ import java.util.HashSet;
 
 /** Llena el catálogo con las especies y formas cargadas (incluye las de otros mods). */
 public final class CobblemonCatalog {
+    public static Species species(String name) {
+        for (Species s : PokemonSpecies.INSTANCE.getImplemented()) {
+            if (s.getName().equals(name)) return s;
+        }
+        return null;
+    }
+
     public static FormCatalog build() {
         FormCatalog catalog = new FormCatalog();
         for (Species species : PokemonSpecies.INSTANCE.getImplemented()) {

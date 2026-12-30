@@ -1,6 +1,11 @@
 package cl.kekemon.trainers;
 
+import cl.kekemon.trainers.battle.Battles;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -11,9 +16,30 @@ import net.minecraft.world.level.Level;
 
 /** NPC entrenador: quieto, mira al jugador, no recibe daño ni desaparece. */
 public class TrainerEntity extends PathfinderMob {
+    public final TrainerConfig config = new TrainerConfig();
+
     public TrainerEntity(EntityType<? extends TrainerEntity> type, Level level) {
         super(type, level);
         setPersistenceRequired();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.put("Kekemon", config.save());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        config.load(tag.getCompound("Kekemon"));
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer serverPlayer) Battles.challenge(serverPlayer, this);
+        return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
     @Override
