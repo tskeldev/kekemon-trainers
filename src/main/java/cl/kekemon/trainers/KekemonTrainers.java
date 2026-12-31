@@ -75,6 +75,7 @@ public final class KekemonTrainers implements ModInitializer {
         });
         Network.register();
         Battles.register();
+        Achievements.register();
         registerCube();
 
         // /kekemon forma Raichu-Alola

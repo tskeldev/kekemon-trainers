@@ -8,6 +8,7 @@
   "entrypoints": { "main": ["cl.kekemon.trainers.KekemonTrainers"],
     "client": ["cl.kekemon.trainers.client.KekemonClient"]
   },
+  "mixins": ["kekemon_trainers.mixins.json"],
   "depends": {
     "minecraft": "1.21.1",
     "fabricloader": ">=0.17.2",

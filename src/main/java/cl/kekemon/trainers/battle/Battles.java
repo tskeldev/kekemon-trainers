@@ -1,5 +1,6 @@
 package cl.kekemon.trainers.battle;
 
+import cl.kekemon.trainers.Achievements;
 import cl.kekemon.trainers.Network;
 import cl.kekemon.trainers.TrainerConfig;
 import cl.kekemon.trainers.TrainerEntity;
@@ -55,6 +56,8 @@ public final class Battles {
         if (PlayerExtensionsKt.isInBattle(player)) return;
         if (config.team.isBlank()) { tell(player, "Este entrenador todavía no tiene equipo"); return; }
         if (config.maxWins > 0 && config.wins.getOrDefault(player.getUUID(), 0) >= config.maxWins) {
+            // Quien lo venció antes de que existiera el logro también lo recibe
+            Achievements.awardNpc(player, config);
             tell(player, "Ya venciste a este entrenador el máximo de veces (" + config.maxWins + ")");
             return;
         }
@@ -158,7 +161,8 @@ public final class Battles {
             if (winners.contains(s.actor)) {
                 say(player, s.npc, WIN);
             } else {
-                say(player, s.npc, LOSE);
+                if (!s.npc.config.muteDefeat) say(player, s.npc, LOSE);
+                Achievements.awardNpc(player, s.npc.config);
                 s.npc.config.wins.merge(s.player, 1, Integer::sum);
                 Rewards.give(player, s.npc.config.rewards);
             }

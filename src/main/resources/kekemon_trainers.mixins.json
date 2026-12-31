@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "cl.kekemon.trainers.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["ServerAdvancementManagerMixin", "ServerAdvancementManagerAccessor"],
+  "injectors": { "defaultRequire": 1 }
+}

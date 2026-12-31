@@ -17,6 +17,10 @@ public final class TrainerConfig {
     public int maxWins;
     public String rewards = "";
     public String music = "";
+    public String achievementTitle = "", achievementDescription = "", achievementIcon = "";
+    public boolean achievementAnnounce = true;
+    /** Apaga el diálogo de derrota (el logro ya anuncia la victoria). */
+    public boolean muteDefeat;
     public byte[] skin = new byte[0];
     public final Map<UUID, Integer> wins = new HashMap<>();
 
@@ -35,6 +39,11 @@ public final class TrainerConfig {
         tag.putInt("maxWins", maxWins);
         tag.putString("rewards", rewards);
         tag.putString("music", music);
+        tag.putString("achTitle", achievementTitle);
+        tag.putString("achDescription", achievementDescription);
+        tag.putString("achIcon", achievementIcon);
+        tag.putBoolean("achAnnounce", achievementAnnounce);
+        tag.putBoolean("muteDefeat", muteDefeat);
         return tag;
     }
 
@@ -51,6 +60,11 @@ public final class TrainerConfig {
         maxWins = Math.max(0, tag.getInt("maxWins"));
         rewards = tag.getString("rewards");
         music = tag.getString("music");
+        achievementTitle = tag.getString("achTitle");
+        achievementDescription = tag.getString("achDescription");
+        achievementIcon = tag.getString("achIcon");
+        achievementAnnounce = !tag.contains("achAnnounce") || tag.getBoolean("achAnnounce");
+        muteDefeat = tag.getBoolean("muteDefeat");
     }
 
     public CompoundTag save() {

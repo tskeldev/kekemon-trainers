@@ -174,6 +174,9 @@ public final class Network {
                 && !player.hasPermissions(2)) {
             errors.add("Solo un operador puede poner comandos como recompensa");
         }
+        if (!Achievements.validIcon(settings.getString("achIcon"))) {
+            errors.add("Ícono de logro no válido: " + settings.getString("achIcon"));
+        }
         if (name.isEmpty() || name.length() > MAX_NAME) errors.add("Nombre vacío o demasiado largo");
         if (!errors.isEmpty()) {
             tell(player, "No se guardó nada. Corrige esto:");
@@ -182,6 +185,7 @@ public final class Network {
         }
         npc.config.readSettings(settings);
         npc.setCustomName(Component.literal(name));
+        Achievements.define(player.getServer(), npc.config);
         PlayerLookup.tracking(npc).forEach(p -> sendSkin(p, npc));
         tell(player, "Entrenador guardado");
         if (!team.isEmpty()) {

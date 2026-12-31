@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class TrainerConfigScreen extends Screen {
-    private static final String[] TABS = {"General", "Equipo", "Diálogos", "Reglas", "Premios"};
+    private static final String[] TABS = {"General", "Equipo", "Diálogos", "Reglas", "Premios", "Logro"};
     private static final String[] DIALOG_LABELS = {"Saludo al empezar", "Cuando él gana",
             "Cuando él pierde", "Cuando le queda 1 Pokémon"};
 
@@ -89,14 +89,15 @@ public class TrainerConfigScreen extends Screen {
         int x = left();
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
-            button(TABS[i], x + i * 62, 6, 60, () -> show(index)).active = i != tab;
+            button(TABS[i], x + i * 52, 6, 50, () -> show(index)).active = i != tab;
         }
         switch (tab) {
             case 0 -> general(x);
             case 1 -> team(x);
             case 2 -> dialogs(x);
             case 3 -> rules(x);
-            default -> rewards(x);
+            case 4 -> rewards(x);
+            default -> achievement(x);
         }
         button("Guardar", width / 2 - 100, height - 24, 98, this::save);
         button("Cerrar", width / 2 + 2, height - 24, 98, this::onClose);
@@ -177,6 +178,20 @@ public class TrainerConfigScreen extends Screen {
         label("Un premio por línea: cobblemon:rare_candy 3", x, 32);
         label("o un comando: /xp add {jugador} 10", x, 43);
         area(x, 56, 308, height - 56 - 32, draft.getString("rewards"), v -> draft.putString("rewards", v));
+    }
+
+    private void achievement(int x) {
+        label("Título (vacío = sin logro)", x, 30);
+        field(x, 41, 308, 60, draft.getString("achTitle"), v -> draft.putString("achTitle", v));
+        label("Descripción", x, 66);
+        field(x, 77, 308, 120, draft.getString("achDescription"), v -> draft.putString("achDescription", v));
+        label("Ícono (id de objeto, vacío = Poké Ball)", x, 102);
+        field(x, 113, 308, 100, draft.getString("achIcon"), v -> draft.putString("achIcon", v));
+        button("Anunciar en el chat: " + (draft.getBoolean("achAnnounce") ? "sí" : "no"), x, 140, 308, () -> {
+            draft.putBoolean("achAnnounce", !draft.getBoolean("achAnnounce"));
+            rebuildWidgets();
+        });
+        toggle("Diálogo al ser derrotado", "muteDefeat", x, 164, 308, "desactivado", "activado");
     }
 
     private void save() {
