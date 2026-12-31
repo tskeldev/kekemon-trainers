@@ -19,8 +19,7 @@ jobs:
           P=com.cobblemon.mod.common
           CP=$JAR:$(find ~/.gradle -name '*kotlin-stdlib*.jar' | head -1)
           echo "=== MARK"
-          javap -cp $CP $P.battles.ShowdownMoveset "$P.battles.ShowdownMoveset\$Gimmick" $P.battles.MoveTarget $P.api.moves.MoveTemplate | grep -iE 'class|gimmick|mega|getTarget|public static final|getId'
-          javap -cp $CP -c "$P.battles.ShowdownMoveset\$Gimmick" | grep ldc
-          echo "=== MODS"
-          curl -s 'https://api.modrinth.com/v2/project/cobblemon-mega-showdown/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.1%22%5D' | python3 -c 'import json,sys;[print(v["id"],v["version_number"],v["date_published"][:10],[d.get("project_id") for d in v["dependencies"] if d["dependency_type"]=="required"]) for v in json.load(sys.stdin)[:4]]'
+          javap -cp $CP $P.Cobblemon | grep -i playerData
+          javap -cp $CP $P.api.storage.player.PlayerInstancedDataStoreManager | grep -i pokedex
+          javap -cp $CP $P.api.pokedex.PokedexManager $P.api.pokedex.AbstractPokedexManager $P.api.pokedex.SpeciesDexRecord $P.api.pokedex.PokedexEntryProgress | grep -E 'class|getSpeciesRecords|getKnowledge|CAUGHT'
           true
