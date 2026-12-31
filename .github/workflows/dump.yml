@@ -20,17 +20,11 @@ jobs:
           CP=$JAR:$(find ~/.gradle -name '*kotlin-stdlib*.jar' | head -1)
           echo "=== MARK"
           mkdir -p /tmp/x && cd /tmp/x && unzip -q -o "$GITHUB_WORKSPACE/$JAR" "com/cobblemon/mod/common/*"; cd "$GITHUB_WORKSPACE"
-          echo "=== ACTORTYPE"; javap -cp $CP $P.api.battles.model.actor.ActorType | grep static
-          echo "=== WIN"; javap -p -c -cp $CP $P.battles.interpreter.instructions.WinInstruction | grep -E "ActorType|getType|npc|wild|player_|CobblemonCallbacks|BATTLE_VICTORY" | cut -c1-200 | head -40
-          echo "=== VICTORYCTX"; grep -rl "npc_losers" /tmp/x | head
-          F=$(grep -rl "npc_losers" /tmp/x | head -1); C=$(echo ${F#/tmp/x/} | sed 's/.class$//'); javap -p -c -cp $CP "$C" | grep -B25 -A8 "String npc_losers" | grep -E "invoke|ldc|getstatic|instanceof" | cut -c1-200 | head -60
-          echo "=== SPAWNPOSTERS"; grep -rlE "ENTITY_SPAWN|POKEMON_ENTITY_SPAWN" /tmp/x | head -20
-          grep -rl "api/events/entity/SpawnEvent" /tmp/x | head -20
-          echo "=== SPAWNACTION"; javap -p -c -cp $CP $P.api.spawning.detail.SpawnAction | grep -E "public|Event|invoke" | cut -c1-200 | head -40
-          javap -cp $CP $P.api.spawning.detail.SpawnDetail | grep -iE "bucket"
-          javap -cp $CP $P.api.spawning.SpawnBucket | grep -E "getName|public"
-          echo "=== DROPS"; javap -p -cp $CP $P.entity.pokemon.PokemonEntity | grep -iE "drop|death|die\(|tickDeath|remove\(|faint"
-          javap -p -c -cp $CP $P.entity.pokemon.PokemonEntity | sed -n '/ void tickDeath\| void method_6108\| dropAllDeathLoot\| void method_16080/,/return/p' | grep -E "public|protected|invoke|getfield" | cut -c1-200 | head -60
-          echo "=== SWITCH"; javap -p -c -cp $CP $P.battles.interpreter.instructions.SwitchInstruction | grep -E "public|invoke|instanceof" | cut -c1-220 | head -60
-          echo "=== SPECIES"; javap -cp $CP $P.pokemon.Species | grep -E "getLabels"
+          echo "=== V"; javap -p -c -cp $CP $P.api.events.battles.BattleVictoryEvent | sed -n '420,900p' | grep -E "public|private|lambda|ActorType|instanceof|getType|ldc|checkcast|NPC" | cut -c1-210 | head -90
+          echo "=== WILDUSERS"; grep -rl "api/battles/model/actor/ActorType" /tmp/x | sed 's#/tmp/x/com/cobblemon/mod/common/##' | head -30
+          echo "=== WIN942"; javap -p -c -cp $CP $P.battles.interpreter.instructions.WinInstruction | sed -n '/ 930:/,/ 1000:/p' | cut -c1-200 | head -40
+          echo "=== DELEG"; javap -p -c -cp $CP $P.entity.pokemon.PokemonServerDelegate | sed -n '/public void drop(/,/return/p;/public void updatePostDeath(/,/return$/p' | grep -E "public|invoke|getfield" | cut -c1-200 | head -60
+          echo "=== SPAWNRUN"; javap -p -c -cp $CP $P.api.spawning.detail.SingleEntitySpawnAction | grep -E "public|invoke|getstatic" | cut -c1-220 | head -40
+          echo "=== PE"; javap -cp $CP $P.entity.pokemon.PokemonEntity | grep -iE "HeldItem|ShownItem|getOwnerUUID|isBattling|getBattleId"
+          javap -cp $CP $P.api.spawning.detail.PokemonSpawnDetail | grep -E "getPokemon\(|class"
           true
