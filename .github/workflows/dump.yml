@@ -20,11 +20,8 @@ jobs:
           CP=$JAR:$(find ~/.gradle -name '*kotlin-stdlib*.jar' | head -1)
           echo "=== MARK"
           mkdir -p /tmp/x && cd /tmp/x && unzip -q -o "$GITHUB_WORKSPACE/$JAR" "com/cobblemon/mod/common/*"; cd "$GITHUB_WORKSPACE"
-          echo "=== V"; javap -p -c -cp $CP $P.api.events.battles.BattleVictoryEvent | sed -n '420,900p' | grep -E "public|private|lambda|ActorType|instanceof|getType|ldc|checkcast|NPC" | cut -c1-210 | head -90
-          echo "=== WILDUSERS"; grep -rl "api/battles/model/actor/ActorType" /tmp/x | sed 's#/tmp/x/com/cobblemon/mod/common/##' | head -30
-          echo "=== WIN942"; javap -p -c -cp $CP $P.battles.interpreter.instructions.WinInstruction | sed -n '/ 930:/,/ 1000:/p' | cut -c1-200 | head -40
-          echo "=== DELEG"; javap -p -c -cp $CP $P.entity.pokemon.PokemonServerDelegate | sed -n '/public void drop(/,/return/p;/public void updatePostDeath(/,/return$/p' | grep -E "public|invoke|getfield" | cut -c1-200 | head -60
-          echo "=== SPAWNRUN"; javap -p -c -cp $CP $P.api.spawning.detail.SingleEntitySpawnAction | grep -E "public|invoke|getstatic" | cut -c1-220 | head -40
-          echo "=== PE"; javap -cp $CP $P.entity.pokemon.PokemonEntity | grep -iE "HeldItem|ShownItem|getOwnerUUID|isBattling|getBattleId"
-          javap -cp $CP $P.api.spawning.detail.PokemonSpawnDetail | grep -E "getPokemon\(|class"
+          echo "=== BVE"; javap -p -cp $CP $P.api.events.battles.BattleVictoryEvent
+          javap -p -c -cp $CP $P.api.events.battles.BattleVictoryEvent | grep -E "^  [a-z].*\(|String npc|String scriptable_losers"
+          echo "=== ACTIONS"; for f in $(grep -rl "api/spawning/detail/SpawnAction\|SingleEntitySpawnAction" /tmp/x | grep -E "SpawnAction\.class"); do c=$(echo ${f#/tmp/x/} | sed 's/.class$//'); echo "## $c"; javap -cp $CP "$c" | grep -E "class|createEntity| run\("; done
+          echo "=== DEATH"; javap -p -c -cp $CP $P.entity.pokemon.PokemonServerDelegate | sed -n '/doDeathDrops() *;\| void doDeathDrops()/,/return$/p' | grep -E "public|private|invoke|getfield" | cut -c1-200 | head -30
           true
