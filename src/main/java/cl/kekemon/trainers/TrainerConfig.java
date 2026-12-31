@@ -23,7 +23,7 @@ public final class TrainerConfig {
     public boolean muteDefeat;
     /** NPC raid: un boss contra varios jugadores. Los porcentajes son configurables. */
     public boolean raid, raidPokemon = true;
-    public int raidMaxPlayers = 4, raidHp = 300, raidPerPlayer = 50, raidDefence = 25, raidAttack = 15;
+    public int raidMaxPlayers = 4, raidHp = 300, raidPerPlayer = 35, raidDefence = 25, raidAttack = 15;
     public double raidSize = 3;
     public String raidModel = "";
     public byte[] skin = new byte[0];
@@ -83,7 +83,7 @@ public final class TrainerConfig {
         raidPokemon = !tag.contains("raidPokemon") || tag.getBoolean("raidPokemon");
         raidMaxPlayers = number(tag, "raidMax", 4, 1, 8);
         raidHp = number(tag, "raidHp", 300, 100, 10000);
-        raidPerPlayer = number(tag, "raidPerPlayer", 50, 0, 1000);
+        raidPerPlayer = number(tag, "raidPerPlayer", 35, 0, 1000);
         raidDefence = number(tag, "raidDef", 25, 0, 500);
         raidAttack = number(tag, "raidAtk", 15, 0, 500);
         raidSize = tag.contains("raidSize") ? Math.max(0.5, Math.min(10, tag.getDouble("raidSize"))) : 3;
