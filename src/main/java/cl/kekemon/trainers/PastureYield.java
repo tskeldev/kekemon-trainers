@@ -17,7 +17,7 @@ import net.minecraft.world.phys.AABB;
 import java.util.Set;
 
 /** Pokémon en un criadero sueltan, de a poco, lo mismo que su especie larga al ser derrotada. */
-final class PastureYield {
+public final class PastureYield {
     private static final double PER_HOUR = 3.0;
     private static final double MAX_FRIENDSHIP_BONUS = 1.0;
     private static final int MAX_NEARBY = 32;
@@ -28,7 +28,7 @@ final class PastureYield {
 
     private PastureYield() {}
 
-    static void tick(ServerLevel level, BlockPos pos, BlockEntity entity) {
+    public static void tick(ServerLevel level, BlockPos pos, BlockEntity entity) {
         if (!(entity instanceof PokemonPastureBlockEntity pasture)) return;
         for (var tethering : pasture.getTetheredPokemon()) {
             Pokemon pokemon = tethering.getPokemon();
