@@ -19,9 +19,14 @@ jobs:
           P=com.cobblemon.mod.common
           CP=$JAR:$(find ~/.gradle -name '*kotlin-stdlib*.jar' | head -1)
           echo "=== MARK"
-          mkdir -p /tmp/x && cd /tmp/x && unzip -q -o "$GITHUB_WORKSPACE/$JAR" "com/cobblemon/mod/common/*"; cd "$GITHUB_WORKSPACE"
-          echo "=== BVE"; javap -p -cp $CP $P.api.events.battles.BattleVictoryEvent
-          javap -p -c -cp $CP $P.api.events.battles.BattleVictoryEvent | grep -E "^  [a-z].*\(|String npc|String scriptable_losers"
-          echo "=== ACTIONS"; for f in $(grep -rl "api/spawning/detail/SpawnAction\|SingleEntitySpawnAction" /tmp/x | grep -E "SpawnAction\.class"); do c=$(echo ${f#/tmp/x/} | sed 's/.class$//'); echo "## $c"; javap -cp $CP "$c" | grep -E "class|createEntity| run\("; done
-          echo "=== DEATH"; javap -p -c -cp $CP $P.entity.pokemon.PokemonServerDelegate | sed -n '/doDeathDrops() *;\| void doDeathDrops()/,/return$/p' | grep -E "public|private|invoke|getfield" | cut -c1-200 | head -30
+          javap -p -cp $CP $P.block.PastureBlock | grep -iE "getTicker|class "
+          javap -p -cp $CP $P.block.entity.PokemonPastureBlockEntity | grep -iE "getTetheredPokemon|class |Tethering"
+          javap -p -cp $CP "$P.block.entity.PokemonPastureBlockEntity\$Tethering" | grep -iE "getPokemon|class "
+          javap -cp $CP $P.api.drop.DropTable | grep -iE "getDrops|getAmount"
+          javap -cp $CP $P.api.drop.DropEntry | grep -iE "drop("
+          javap -cp $CP $P.api.drop.ItemDropEntry | grep -iE "getItem|class "
+          javap -cp $CP $P.pokemon.FormData | grep -iE "getDrops"
+          javap -cp $CP $P.pokemon.Pokemon | grep -iE "getFriendship|isFainted|getEntity\(\)|getForm\(\)"
+          javap -cp $CP $P.Cobblemon | grep -iE "getConfig"
+          javap -cp $CP $P.config.CobblemonConfig | grep -iE "PastureMaxWanderDistance"
           true
