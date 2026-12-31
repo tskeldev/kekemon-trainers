@@ -1,9 +1,10 @@
 {
- "item.kekemon_trainers.trainer_egg": "Huevo de entrenador",
- "item.kekemon_trainers.config_cube": "Cubo de configuración",
- "item.kekemon_trainers.config_cube.mover": "Cubo de configuración: Mover",
- "item.kekemon_trainers.config_cube.eliminar": "Cubo de configuración: Eliminar",
- "item.kekemon_trainers.config_cube.configurar": "Cubo de configuración: Configurar",
- "entity.kekemon_trainers.trainer": "Entrenador",
- "item.kekemon_trainers.config_cube.copiar": "Cubo de configuración: Copiar"
+  "item.kekemon_trainers.trainer_egg": "Huevo de entrenador",
+  "item.kekemon_trainers.config_cube": "Cubo de configuración",
+  "item.kekemon_trainers.config_cube.mover": "Cubo de configuración: Mover",
+  "item.kekemon_trainers.config_cube.eliminar": "Cubo de configuración: Eliminar",
+  "item.kekemon_trainers.config_cube.configurar": "Cubo de configuración: Configurar",
+  "entity.kekemon_trainers.trainer": "Entrenador",
+  "item.kekemon_trainers.config_cube.copiar": "Cubo de configuración: Copiar",
+  "block.kekemon_trainers.repellent": "Pokémon Repellent"
 }

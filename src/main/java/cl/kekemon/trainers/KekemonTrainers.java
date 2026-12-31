@@ -25,7 +25,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.item.Item;
 
 import java.util.HashMap;
@@ -39,6 +42,7 @@ public final class KekemonTrainers implements ModInitializer {
     public static EntityType<TrainerEntity> TRAINER;
     public static Item TRAINER_EGG;
     public static Item CONFIG_CUBE;
+    public static Block REPELLENT;
 
     /** Jugador -> NPC que está moviendo. */
     private static final Map<UUID, UUID> SELECTED = new HashMap<>();
@@ -69,13 +73,20 @@ public final class KekemonTrainers implements ModInitializer {
                 new TrainerEggItem(new Item.Properties()));
         CONFIG_CUBE = Registry.register(BuiltInRegistries.ITEM, id("config_cube"),
                 new ConfigCubeItem(new Item.Properties().stacksTo(1)));
+        // Irrompible en supervivencia: solo se quita en creativo
+        REPELLENT = Registry.register(BuiltInRegistries.BLOCK, id("repellent"),
+                new RepellentBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F)));
+        Item repellent = Registry.register(BuiltInRegistries.ITEM, id("repellent"),
+                new BlockItem(REPELLENT, new Item.Properties()));
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(tab -> {
             tab.accept(TRAINER_EGG);
             tab.accept(CONFIG_CUBE);
+            tab.accept(repellent);
         });
         Network.register();
         Battles.register();
         Achievements.register();
+        Repellents.register();
         registerCube();
 
         // /kekemon forma Raichu-Alola
