@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Impide que aparezcan Pokémon salvajes dentro de su radio. */
+/** Impide que aparezcan Pokémon salvajes dentro de su radio y ahuyenta a los que entran (ver Repellents). */
 public class RepellentBlock extends Block {
     public static final int MIN = 2, MAX = 32;
     public static final IntegerProperty RADIUS = IntegerProperty.create("radius", MIN, MAX);
