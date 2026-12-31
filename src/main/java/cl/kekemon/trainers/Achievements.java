@@ -10,7 +10,7 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.CriteriaTriggers;
-import net.minecraft.advancements.TreeNodePositioner;
+import net.minecraft.advancements.TreeNodePosition;
 import net.minecraft.advancements.critereon.ImpossibleTrigger;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -137,7 +137,7 @@ public final class Achievements {
         mine.forEach(h -> all.put(h.id(), h));
         accessor.kekemon$setAdvancements(all);
         accessor.kekemon$getTree().addAll(mine);
-        TreeNodePositioner.run(accessor.kekemon$getTree().get(ROOT));
+        TreeNodePosition.run(accessor.kekemon$getTree().get(ROOT));
     }
 
     private static AdvancementHolder child(AdvancementHolder parent, ResourceLocation id, Definition d,
