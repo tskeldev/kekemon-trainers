@@ -93,6 +93,7 @@ public final class KekemonTrainers implements ModInitializer {
         Achievements.register();
         Repellents.register();
         RaidVisual.register();
+        GivePasteCommand.register();
         registerCube();
 
         // /kekemon forma Raichu-Alola
