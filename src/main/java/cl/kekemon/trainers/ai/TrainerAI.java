@@ -62,6 +62,13 @@ public final class TrainerAI implements BattleAI {
     private final Set<UUID> justSwitched = new HashSet<>();
 
     private int megaTurn = -1;
+    /** Lo que ya eligió cada Pokémon propio este turno (para coordinar en dobles). */
+    private final Map<UUID, ShowdownActionResponse> turnChoices = new HashMap<>();
+    /** Compañeros que deben protegerse porque el otro va a usar un ataque en área. */
+    private final Set<UUID> mustProtect = new HashSet<>();
+    private int plannedTurn = -1;
+    /** Un rival con menos vida que esto no justifica herir al compañero. */
+    private static final double WORTH_KILLING = 0.2;
 
     @Override
     public ShowdownActionResponse choose(ActiveBattlePokemon active, PokemonBattle battle, BattleSide side,
@@ -92,6 +99,25 @@ public final class TrainerAI implements BattleAI {
             if (other != active && p != null && p.getHealth() > 0) allies.add(p);
         }
 
+        if (plannedTurn != battle.getTurn()) {
+            plannedTurn = battle.getTurn();
+            turnChoices.clear();
+            mustProtect.clear();
+        }
+        // El compañero contó con este Protect: tiene prioridad sobre todo lo demás
+        if (mustProtect.remove(me.getUuid())) {
+            for (InBattleMove move : moveset.getMoves()) {
+                if (!move.canBeUsed() || !PROTECT.contains(move.getId())) continue;
+                var protect = new MoveActionResponse(move.getId(), null, null);
+                if (protect.isValid(active, moveset, false)) {
+                    lastMove.put(me.getUuid(), move.getId());
+                    turnChoices.put(me.getUuid(), protect);
+                    return protect;
+                }
+            }
+        }
+
+        Set<UUID> protectPlan = new HashSet<>();
         ShowdownActionResponse chosen = null;
         double bestScore = -1000;
         boolean canKill = false;
@@ -102,21 +128,18 @@ public final class TrainerAI implements BattleAI {
             List<Targetable> options = targets == null || targets.isEmpty()
                     ? java.util.Collections.singletonList(null) : targets;
             for (Targetable target : options) {
-                double score = score(me, move.getId(), t, target, foes, battle);
-                // Terremoto, Surf y similares también golpean al compañero
-                if (t != null && t.getPower() > 0 && t.getTarget() == MoveTarget.allAdjacent) {
-                    for (BattlePokemon ally : allies) {
-                        double hurt = damage(me, t, ally);
-                        score -= Math.min(hurt, 1) * 90 + (hurt >= 1 ? 60 : 0);
-                    }
-                }
-                if (t != null && t.getPower() > 0 && score >= 100) canKill = true;
+                Set<UUID> needsProtect = new HashSet<>();
+                // Terremoto y similares también golpean al compañero: se evalúan aparte
+                double score = t != null && t.getPower() > 0 && t.getTarget() == MoveTarget.allAdjacent && !allies.isEmpty()
+                        ? spreadScore(me, t, foes, allies, side, needsProtect)
+                        : score(me, move.getId(), t, target, foes, battle);
                 score *= 0.93 + ThreadLocalRandom.current().nextDouble() * 0.14;
                 ShowdownActionResponse response = new MoveActionResponse(move.getId(),
                         target == null ? null : target.getPNX(), null);
                 if (score > bestScore && response.isValid(active, moveset, false)) {
                     bestScore = score;
                     chosen = response;
+                    protectPlan = needsProtect;
                 }
             }
         }
@@ -128,13 +151,17 @@ public final class TrainerAI implements BattleAI {
             BattlePokemon other = best(active, foes);
             if (other != null && boosts <= 0 && matchup(other, foes) > current + (boosts < -1 ? 0.4 : 1.2)) {
                 justSwitched.add(other.getUuid());
-                return switchTo(other);
+                var change = switchTo(other);
+                turnChoices.put(me.getUuid(), change);
+                return change;
             }
         }
         if (chosen == null) return PassActionResponse.INSTANCE;
         String id = ((MoveActionResponse) chosen).getMoveName();
         lastMove.put(me.getUuid(), id);
         if (ONCE.contains(id)) used.add(id);
+        mustProtect.addAll(protectPlan);
+        turnChoices.put(me.getUuid(), chosen);
         // Megaevoluciona en cuanto puede (una sola petición por turno en dobles)
         if (moveset.getCanMegaEvo() && megaTurn != battle.getTurn()) {
             MoveActionResponse plain = (MoveActionResponse) chosen;
@@ -146,6 +173,68 @@ public final class TrainerAI implements BattleAI {
             }
         }
         return chosen;
+    }
+
+    /**
+     * Ataque que golpea a rivales y compañero. Solo se permite si gana el combate, si el compañero
+     * está a salvo (inmune, resiste o se protege) o si derrota a un rival que valga la pena.
+     */
+    private double spreadScore(BattlePokemon me, MoveTemplate move, List<BattlePokemon> foes,
+                               List<BattlePokemon> allies, BattleSide side, Set<UUID> needsProtect) {
+        String type = move.getElementalType().getName().toLowerCase(java.util.Locale.ROOT);
+        double spread = foes.size() + allies.size() > 1 ? 0.75 : 1;
+        double value = 0;
+        int kills = 0;
+        boolean worthKill = false;
+        for (BattlePokemon foe : foes) {
+            double d = damage(me, move, foe) * spread;
+            value += Math.min(d, 1) * 90;
+            if (d >= 1) {
+                kills++;
+                value += 30;
+                if ((double) foe.getHealth() / foe.getMaxHealth() >= WORTH_KILLING) worthKill = true;
+            }
+        }
+        long rivalsLeft = 0;
+        for (var actor : side.getOppositeSide().getActors()) {
+            rivalsLeft += actor.getPokemonList().stream().filter(p -> p.getHealth() > 0).count();
+        }
+        if (kills > 0 && kills == rivalsLeft) return 1000;
+
+        boolean safe = true;
+        for (BattlePokemon ally : allies) {
+            ShowdownActionResponse choice = turnChoices.get(ally.getUuid());
+            // Si el compañero sale, el golpe lo recibe quien entra
+            BattlePokemon target = ally;
+            if (choice instanceof SwitchActionResponse change) {
+                for (BattlePokemon p : me.getActor().getPokemonList()) {
+                    if (p.getUuid().equals(change.getNewPokemonId())) target = p;
+                }
+            }
+            if (choice instanceof MoveActionResponse m && PROTECT.contains(m.getMoveName())) continue;
+            double effect = TypeChart.effect(type, types(target));
+            double hurt = damage(me, move, target) * spread;
+            String ability = target.getEffectedPokemon().getAbility().getName();
+            if (effect == 0 || immune(ability, type) || ability.equals("telepathy")) continue;
+            if (choice == null && canProtect(target)) {
+                needsProtect.add(target.getUuid());
+                continue;
+            }
+            value -= Math.min(hurt, 1) * 90;
+            if (hurt >= 1) value -= 40;
+            if (effect >= 1 || hurt >= 1) safe = false;
+        }
+        return safe || worthKill ? value : -500;
+    }
+
+    private boolean canProtect(BattlePokemon p) {
+        // Dos Protect seguidos suelen fallar
+        String previous = lastMove.get(p.getUuid());
+        if (previous != null && PROTECT.contains(previous)) return false;
+        for (var move : p.getMoveSet().getMoves()) {
+            if (PROTECT.contains(move.getName()) && move.getCurrentPp() > 0) return true;
+        }
+        return false;
     }
 
     private ShowdownActionResponse switchTo(BattlePokemon next) {
