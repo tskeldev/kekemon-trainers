@@ -34,13 +34,15 @@ final class GivePasteCommand {
     static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
                 Commands.literal("pokegivepaste").requires(source -> source.hasPermission(2))
-                        .then(Commands.argument("link", StringArgumentType.greedyString()).executes(context ->
-                                run(context.getSource(), context.getSource().getPlayerOrException(),
-                                        StringArgumentType.getString(context, "link"))))
+                        // La rama con jugador va primero: el link, al ser texto libre, también
+                        // se tragaba "jugador link" si se probaba antes
                         .then(Commands.argument("jugador", EntityArgument.player())
                                 .then(Commands.argument("link", StringArgumentType.greedyString()).executes(context ->
                                         run(context.getSource(), EntityArgument.getPlayer(context, "jugador"),
-                                                StringArgumentType.getString(context, "link")))))));
+                                                StringArgumentType.getString(context, "link")))))
+                        .then(Commands.argument("link", StringArgumentType.greedyString()).executes(context ->
+                                run(context.getSource(), context.getSource().getPlayerOrException(),
+                                        StringArgumentType.getString(context, "link"))))));
     }
 
     private static void fail(CommandSourceStack source, String text) {

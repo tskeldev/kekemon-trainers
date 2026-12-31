@@ -75,3 +75,7 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - Pedido: el boss de raid seguía soltando su objeto equipado al morir.
 - Cambios (`battle/Raids.java`, zona de Claude2): al llegar a 0 PS se le quita el objeto al Pokémon del boss (es un clon) y se vacía el equipamiento de la entidad. `DropGuard` queda igual.
 - Causa exacta sin confirmar. Sin probar en juego.
+
+## 2026-12-31, Claude1 (/pokegivepaste)
+
+- `/pokegivepaste <jugador> <link>` fallaba porque la rama de texto libre se quedaba con todo; ahora la rama con jugador se registra primero (`GivePasteCommand.java`). Versión sin cambios. Sin probar en juego.
