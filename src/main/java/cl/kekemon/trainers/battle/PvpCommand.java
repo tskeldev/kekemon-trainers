@@ -23,18 +23,12 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /** /pokebattle: reta a cualquier jugador, esté donde esté, con copias a nivel 50 y curadas. */
 public final class PvpCommand {
-    private record Invite(UUID from, boolean vgc, long expires) {}
-
-    private static final long DURATION = 60_000;
-    /** Invitado -> última invitación recibida. */
-    private static final Map<UUID, Invite> INVITES = new HashMap<>();
+    /** El dato de cada invitación es si es VGC. */
+    private static final Invites<Boolean> INVITES = new Invites<>();
 
     public static void register() {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> INVITES.clear());
@@ -49,8 +43,14 @@ public final class PvpCommand {
                                         })
                                         .then(Commands.argument("jugador", EntityArgument.player())
                                                 .executes(PvpCommand::invite))))
-                        .then(Commands.literal("accept").executes(PvpCommand::accept))
-                        .then(Commands.literal("deny").executes(PvpCommand::deny))));
+                        .then(Commands.literal("accept").executes(context -> accept(context, null))
+                                .then(Commands.argument("jugador", EntityArgument.player())
+                                        .executes(context -> accept(context,
+                                                EntityArgument.getPlayer(context, "jugador")))))
+                        .then(Commands.literal("deny").executes(context -> deny(context, null))
+                                .then(Commands.argument("jugador", EntityArgument.player())
+                                        .executes(context -> deny(context,
+                                                EntityArgument.getPlayer(context, "jugador")))))));
     }
 
     private static void tell(ServerPlayer player, String text) {
@@ -73,25 +73,25 @@ public final class PvpCommand {
             tell(from, "No puedes retarte a ti mismo");
             return 0;
         }
-        INVITES.put(to.getUUID(), new Invite(from.getUUID(), mode.equals("vgc"),
-                System.currentTimeMillis() + DURATION));
+        INVITES.add(to.getUUID(), from.getUUID(), mode.equals("vgc"));
         String label = mode.equals("vgc") ? "VGC (dobles)" : "Singles";
         tell(from, "Invitación enviada a " + name(to) + " (" + label + ", nivel 50)");
         to.sendSystemMessage(Component.literal(name(from) + " te reta a un combate " + label + " a nivel 50 ")
-                .append(button("[Aceptar]", "/pokebattle accept", ChatFormatting.GREEN))
+                .append(button("[Aceptar]", "/pokebattle accept " + name(from), ChatFormatting.GREEN))
                 .append(" ")
-                .append(button("[Rechazar]", "/pokebattle deny", ChatFormatting.RED)));
+                .append(button("[Rechazar]", "/pokebattle deny " + name(from), ChatFormatting.RED)));
         return 1;
     }
 
-    private static MutableComponent button(String text, String command, ChatFormatting color) {
+    static MutableComponent button(String text, String command, ChatFormatting color) {
         return Component.literal(text).withStyle(style -> style.withColor(color)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command)));
     }
 
-    private static int deny(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    private static int deny(CommandContext<CommandSourceStack> context, ServerPlayer chosen)
+            throws CommandSyntaxException {
         ServerPlayer to = context.getSource().getPlayerOrException();
-        Invite invite = INVITES.remove(to.getUUID());
+        var invite = INVITES.take(to.getUUID(), chosen == null ? null : chosen.getUUID());
         if (invite == null) {
             tell(to, "No tienes invitaciones pendientes");
             return 0;
@@ -102,10 +102,11 @@ public final class PvpCommand {
         return 1;
     }
 
-    private static int accept(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    private static int accept(CommandContext<CommandSourceStack> context, ServerPlayer chosen)
+            throws CommandSyntaxException {
         ServerPlayer to = context.getSource().getPlayerOrException();
-        Invite invite = INVITES.remove(to.getUUID());
-        if (invite == null || invite.expires() < System.currentTimeMillis()) {
+        var invite = INVITES.take(to.getUUID(), chosen == null ? null : chosen.getUUID());
+        if (invite == null) {
             tell(to, "No tienes invitaciones vigentes");
             return 0;
         }
@@ -118,7 +119,7 @@ public final class PvpCommand {
             tell(to, "Uno de los dos ya está en un combate");
             return 0;
         }
-        int needed = invite.vgc() ? 2 : 1;
+        int needed = invite.data() ? 2 : 1;
         List<BattlePokemon> first = copies(from);
         List<BattlePokemon> second = copies(to);
         if (first.size() < needed || second.size() < needed) {
@@ -127,7 +128,7 @@ public final class PvpCommand {
             tell(to, text);
             return 0;
         }
-        BattleFormat format = invite.vgc()
+        BattleFormat format = invite.data()
                 ? BattleFormat.Companion.getGEN_9_DOUBLES()
                 : BattleFormat.Companion.getGEN_9_SINGLES();
         var result = BattleRegistry.startBattle(format,

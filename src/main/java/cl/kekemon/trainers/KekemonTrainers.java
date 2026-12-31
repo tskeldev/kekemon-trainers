@@ -2,6 +2,7 @@ package cl.kekemon.trainers;
 
 import cl.kekemon.trainers.battle.Battles;
 import cl.kekemon.trainers.battle.PvpCommand;
+import cl.kekemon.trainers.battle.TeamBattleCommand;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -96,6 +97,7 @@ public final class KekemonTrainers implements ModInitializer {
         RaidVisual.register();
         GivePasteCommand.register();
         PvpCommand.register();
+        TeamBattleCommand.register();
         registerCube();
 
         // /kekemon forma Raichu-Alola

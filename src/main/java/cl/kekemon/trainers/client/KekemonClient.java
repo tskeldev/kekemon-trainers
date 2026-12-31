@@ -12,6 +12,8 @@ public final class KekemonClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EntityRendererRegistry.register(KekemonTrainers.TRAINER, TrainerRenderer::new);
+        ClientPlayNetworking.registerGlobalReceiver(cl.kekemon.trainers.TeamPickNet.Open.TYPE,
+                (payload, context) -> context.client().setScreen(new TeamPickScreen(payload)));
         ClientPlayNetworking.registerGlobalReceiver(Network.OpenConfig.TYPE, (payload, context) ->
                 context.client().setScreen(new TrainerConfigScreen(payload)));
         ClientPlayNetworking.registerGlobalReceiver(Network.Music.TYPE, (payload, context) -> BattleMusic.play(payload.source()));
