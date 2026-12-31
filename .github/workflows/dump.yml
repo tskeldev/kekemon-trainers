@@ -22,10 +22,7 @@ jobs:
           unzip -l $JAR | grep -iE "showdown.*zip|ShowdownService|DamageInstruction|SetHpInstruction|HealInstruction" | awk '{print $1, $4}'
           Z=$(unzip -l $JAR | grep -oE "[^ ]*showdown[^ ]*\.zip" | head -1)
           mkdir -p /tmp/sd && unzip -p $JAR "$Z" > /tmp/sd/s.zip && cd /tmp/sd && unzip -q -o s.zip
-          F=$(find . -name battle-stream.js | grep -v node_modules | head -1); echo "F=$F"; grep -n -A18 'case "eval"\|case .eval.' $F | head -40
-          grep -n "eval\|sendToShowdown\|startBattle\|function" $(find . -maxdepth 2 -name index.js) | head -40
-          cd -
-          for c in battles.interpreter.instructions.DamageInstruction battles.runner.ShowdownService battles.runner.graal.GraalShowdownService; do javap -p -cp $CP $P.$c; done
-          javap -p -c -cp $CP $P.battles.interpreter.instructions.DamageInstruction | grep -E "invoke|getfield" | head -60
-          javap -cp $CP $P.api.battles.model.PokemonBattle | grep -E "writeShowdownAction|getDispatch|checkFlee|end\(|stop|getTurn|getActors|getBattleId|dispatch"
+          echo "=== BS"; sed -n '/_writeLine(type, message) {/,+90p' sim/battle-stream.js
+          echo "=== IDX"; sed -n '1,60p' index.js
+          echo "=== HP"; grep -n -B3 -A20 "getHealth = \|getHealth() {\|getFullDetails = " sim/pokemon.js | head -60
           true
