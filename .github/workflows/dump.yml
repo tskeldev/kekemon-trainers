@@ -30,4 +30,5 @@ jobs:
           javap -cp $CP $P.Cobblemon | grep -iE "getConfig"
           javap -cp $CP $P.config.CobblemonConfig | grep -iE "PastureMaxWanderDistance"
           javap -p -cp $CP $P.api.drop.DropEntry | grep -E "public|drop"
+          javap -p -c -cp $CP $P.api.drop.ItemDropEntry | grep -E "public|protected" | cut -c1-200
           true
