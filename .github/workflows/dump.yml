@@ -19,8 +19,13 @@ jobs:
           P=com.cobblemon.mod.common
           CP=$JAR:$(find ~/.gradle -name '*kotlin-stdlib*.jar' | head -1)
           echo "=== MARK"
-          javap -cp $CP $P.api.events.CobblemonEvents | grep -iE "spawn"
-          unzip -l $JAR | grep -E "api/events/(spawning|entity)/|SpawnEvent|SpawnAction.class|SpawnBucket|api/spawning/(context|position)/[A-Za-z]*Position[A-Za-z]*.class" | awk '{print $4}'
-          for c in $(unzip -l $JAR | grep -E "events/(spawning|entity)/[A-Za-z]*Spawn[A-Za-z]*Event.class|spawning/detail/SpawnAction.class" | awk '{print $4}' | sed 's/.class//;s#/#.#g'); do javap -cp $CP $c; done
-          javap -cp $CP $P.api.reactive.CancelableObservable $P.api.reactive.EventObservable | grep -E "class|subscribe"
+          unzip -l $JAR | grep -iE "showdown.*zip|ShowdownService|DamageInstruction|SetHpInstruction|HealInstruction" | awk '{print $1, $4}'
+          Z=$(unzip -l $JAR | grep -oE "[^ ]*showdown[^ ]*\.zip" | head -1)
+          mkdir -p /tmp/sd && unzip -p $JAR "$Z" > /tmp/sd/s.zip && cd /tmp/sd && unzip -q -o s.zip
+          F=$(find . -name battle-stream.js | grep -v node_modules | head -1); echo "F=$F"; grep -n -A18 'case "eval"\|case .eval.' $F | head -40
+          grep -n "eval\|sendToShowdown\|startBattle\|function" $(find . -maxdepth 2 -name index.js) | head -40
+          cd -
+          for c in battles.interpreter.instructions.DamageInstruction battles.runner.ShowdownService battles.runner.graal.GraalShowdownService; do javap -p -cp $CP $P.$c; done
+          javap -p -c -cp $CP $P.battles.interpreter.instructions.DamageInstruction | grep -E "invoke|getfield" | head -60
+          javap -cp $CP $P.api.battles.model.PokemonBattle | grep -E "writeShowdownAction|getDispatch|checkFlee|end\(|stop|getTurn|getActors|getBattleId|dispatch"
           true
