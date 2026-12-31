@@ -19,7 +19,7 @@ jobs:
           P=com.cobblemon.mod.common
           CP=$JAR:$(find ~/.gradle -name '*kotlin-stdlib*.jar' | head -1)
           echo "=== MARK"
-          mkdir -p /tmp/x && cd /tmp/x && unzip -q -o $JAR 'com/cobblemon/mod/common/*' && cd -
+          mkdir -p /tmp/x && cd /tmp/x && unzip -q -o "$GITHUB_WORKSPACE/$JAR" "com/cobblemon/mod/common/*"; cd "$GITHUB_WORKSPACE"
           echo "=== ACTORTYPE"; javap -cp $CP $P.api.battles.model.actor.ActorType | grep static
           echo "=== WIN"; javap -p -c -cp $CP $P.battles.interpreter.instructions.WinInstruction | grep -E "ActorType|getType|npc|wild|player_|CobblemonCallbacks|BATTLE_VICTORY" | cut -c1-200 | head -40
           echo "=== VICTORYCTX"; grep -rl "npc_losers" /tmp/x | head
