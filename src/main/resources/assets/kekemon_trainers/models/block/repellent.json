@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "all": "kekemon_trainers:block/repellent"
+    "top": "kekemon_trainers:block/repellent_top",
+    "side": "kekemon_trainers:block/repellent_side",
+    "bottom": "kekemon_trainers:block/repellent_bottom"
   }
 }
