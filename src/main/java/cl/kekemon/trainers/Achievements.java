@@ -67,7 +67,7 @@ public final class Achievements {
 
     private static void checkPokedex(ServerPlayer player) {
         long caught = Cobblemon.INSTANCE.getPlayerDataManager().getPokedexData(player).getSpeciesRecords().values()
-                .stream().filter(r -> r.getKnowledge() == PokedexEntryProgress.CAUGHT).count();
+                .stream().filter(r -> r.getKnowledge() == PokedexEntryProgress.OWNED).count();
         award(player, ROOT);
         for (Milestone m : MILESTONES) {
             if (caught >= m.count()) award(player, KekemonTrainers.id("pokedex/" + m.count()));
