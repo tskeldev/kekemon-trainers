@@ -63,3 +63,9 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - Reglas: no repite Protect, Wish ni Substitute; Fake Out solo al entrar; no quema atacantes especiales; máximo 2 cambios voluntarios seguidos; con +2 se queda a pegar.
 - Limitaciones: daño aproximado (sin críticos; potencias variables por peso y similares fijas en 80); en dobles ya no usa Follow Me/Rage Powder con intención; solo megaevolución como gimmick.
 - Versión sin cambios (0.11.0). Sin tests ni simulaciones, a pedido del usuario: lo prueba en juego.
+
+## 2026-12-31, Claude3 (IA: ataques sin efecto)
+
+- Pedido: un NPC usó un ataque eléctrico contra un tipo Tierra.
+- Cambios (`ai/`): el último recurso ya no elige ataques sin efecto (usa apoyo, cambia o protege); Nuzzle y Thunder Wave respetan inmunidades; se lee la teracristalización.
+- Sin probar en juego.

@@ -122,6 +122,7 @@ public final class Brain {
             case "willowisp" -> foe.physicalAttacker() && !foe.types.contains("fire")
                     && !Set.of("guts", "flashfire", "waterveil", "waterbubble", "magicguard", "marvelscale").contains(a);
             case "thunderwave", "glare", "stunspore", "nuzzle" -> !calc.faster(me, foe) && !foe.types.contains("electric")
+                    && !(mv.type().equals("electric") && Set.of("voltabsorb", "lightningrod", "motordrive").contains(a))
                     && !(id.equals("thunderwave") && foe.types.contains("ground")) && !a.equals("limber");
             case "toxic" -> (me.types.contains("poison") || !foe.types.contains("poison") && !foe.types.contains("steel"))
                     && !Set.of("immunity", "poisonheal", "magicguard", "guts").contains(a);
@@ -202,7 +203,7 @@ public final class Brain {
             Mv status = null;
             int rank = 0;
             for (Mv mv : moves) {
-                if (mv.damaging() && !mv.id().equals("nuzzle") || !canStatus(me, foe, mv)) continue;
+                if (mv.damaging() && (!mv.id().equals("nuzzle") || calc.damage(me, foe, mv) <= 0) || !canStatus(me, foe, mv)) continue;
                 int r = SLEEP.contains(mv.id()) ? (mv.id().equals("yawn") ? 3 : 4)
                         : mv.id().equals("willowisp") ? 3 : mv.id().equals("toxic") ? 1 : 2;
                 // Envenenar solo merece la pena si no se le puede bajar rápido
@@ -304,7 +305,15 @@ public final class Brain {
             return new Action(best.mv(), best.foe(), null);
         }
         if (canSwitch) return new Action(null, null, relay);
-        for (Mv mv : moves) if (!PROTECT.contains(mv.id())) return new Action(mv, foe, null);
+        // Sin ningún golpe con efecto: un movimiento de apoyo, o cambiar aunque ya van dos seguidos
+        for (Mv mv : moves) {
+            if (!mv.damaging() && !PROTECT.contains(mv.id()) && !SLEEP.contains(mv.id())
+                    && !Set.of("thunderwave", "willowisp", "toxic", "glare", "stunspore").contains(mv.id())) {
+                return new Action(mv, foe, null);
+            }
+        }
+        if (!trapped && relay != null && bestHit(relay, relay.moves, foes) != null) return new Action(null, null, relay);
+        for (Mv mv : moves) if (PROTECT.contains(mv.id())) return new Action(mv, foe, null);
         return new Action(moves.get(0), foe, null);
     }
 

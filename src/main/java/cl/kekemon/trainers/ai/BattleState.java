@@ -11,6 +11,8 @@ public final class BattleState {
         public final int[] boosts = new int[5];
         public final Set<String> volatiles = new HashSet<>();
         public List<String> types;
+        /** Tipo tera: se conserva aunque salga y vuelva a entrar. */
+        public String tera;
         public String status, item, lastMove = "";
         public int turnsActive;
 
@@ -113,6 +115,9 @@ public final class BattleState {
             case "-curestatus" -> get(id).status = "";
             case "-item" -> get(id).item = norm(what);
             case "-enditem" -> get(id).item = "";
+            case "-terastallize" -> {
+                if (!norm(what).equals("stellar")) get(id).tera = norm(what);
+            }
             case "-start" -> {
                 String effect = norm(what);
                 if (effect.equals("typechange")) {

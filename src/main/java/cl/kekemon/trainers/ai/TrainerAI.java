@@ -226,6 +226,7 @@ public final class TrainerAI implements BattleAI {
         mon.item = item == null ? "" : BattleState.norm(item);
         pokemon.getForm().getTypes().forEach(t -> mon.types.add(t.getName().toLowerCase(Locale.ROOT)));
         if (seen.types != null) mon.types = new ArrayList<>(seen.types);
+        if (seen.tera != null) mon.types = new ArrayList<>(List.of(seen.tera));
         mon.status = seen.status != null ? seen.status : "";
         System.arraycopy(seen.boosts, 0, mon.boosts, 0, mon.boosts.length);
         mon.volatiles.addAll(seen.volatiles);
