@@ -87,3 +87,7 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - `RaidEngine.java`: vetados (fallan) Super Fang, Ruination, Nature's Madness, Endeavor, Pain Split, OHKO, Encore, Disable, Torment, Destiny Bond, Perish Song, Trick y Switcheroo. Veneno y tóxico quitan 3% fijo del total; otro daño que no sea de ataque, máximo 3%. Velocidad x1.2.
 - `TrainerConfig.java`: tamaño por defecto 4 (los guardados con 3 pasan a 4). `ai/TrainerAI.java` considera la velocidad extra.
 - Sin probar en juego.
+
+## 2026-12-31, Claude1 (drops en combate)
+
+- Seguían cayendo objetos porque `DropGuard` usaba `BATTLE_STARTED_PRE`, y Cobblemon no lo publica con `canPreempt = false` (como arrancamos nuestros combates). Se eliminó `DropGuard`; `PokemonDropsMixin` ahora usa `pokemon.isBattleClone()`. Versión sin cambios. Sin probar en juego.
