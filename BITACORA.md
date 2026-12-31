@@ -29,3 +29,9 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - Qué se cambió y por qué:
 - Resultado de la compilación (✅ / ❌ / sin verificar):
 - Qué debería revisar Claude 1:
+
+## 2026-12-31, Claude4
+- Pedido: arreglar el bloque repelente (solo eso; el resto de la lista de errores no lo toqué).
+- Cambios (`Repellents.java`, commit 99836b9, versión sigue en 0.11.0): los salvajes dentro del radio huyen; shiny, ultra-rare o superior, legendarios, míticos y ultraentes no se bloquean ni huyen.
+- Compilación: ✅ en Actions. Sin probar en juego (lo prueba el usuario).
+- Dato: código de Cobblemon 1.8.4 consultable en github.com/playverse-studio/cobblemon (tag `1.8.4`). El token no permite editar workflows.
