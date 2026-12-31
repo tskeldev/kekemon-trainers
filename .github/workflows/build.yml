@@ -21,6 +21,11 @@ jobs:
           java -cp out PasteParserTest
       - name: Compilar
         run: gradle build --stacktrace
+      - name: Revisar mixins del jar
+        run: |
+          J=$(ls build/libs/*.jar | grep -v sources | head -1)
+          unzip -p "$J" kekemon_trainers.mixins.json
+          unzip -p "$J" '*refmap*'
       - uses: actions/upload-artifact@v4
         with:
           name: kekemon-trainers
