@@ -44,6 +44,7 @@ public final class Battles {
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(Battles::tick);
         Raids.register();
+        DropGuard.register();
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ACTIVE.clear());
     }
 

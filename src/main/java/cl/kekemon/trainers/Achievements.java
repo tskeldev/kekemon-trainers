@@ -145,7 +145,7 @@ public final class Achievements {
         return Advancement.Builder.advancement()
                 .parent(parent)
                 .display(icon(d.icon()), Component.literal(d.title()), Component.literal(d.description()),
-                        null, type, true, d.announce(), false)
+                        null, type, true, d.announce(), true)
                 .addCriterion("done", CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance()))
                 .build(id);
     }
