@@ -24,7 +24,7 @@ public final class TrainerConfig {
     /** NPC raid: un boss contra varios jugadores. Los porcentajes son configurables. */
     public boolean raid, raidPokemon = true;
     public int raidMaxPlayers = 4, raidHp = 300, raidPerPlayer = 50, raidDefence = 25, raidAttack = 15;
-    public double raidSize = 3;
+    public double raidSize = 4;
     public String raidModel = "";
     public byte[] skin = new byte[0];
     public final Map<UUID, Integer> wins = new HashMap<>();
@@ -57,6 +57,7 @@ public final class TrainerConfig {
         tag.putInt("raidDef", raidDefence);
         tag.putInt("raidAtk", raidAttack);
         tag.putDouble("raidSize", raidSize);
+        tag.putBoolean("raidSizeV2", true);
         tag.putString("raidModel", raidModel);
         return tag;
     }
@@ -86,7 +87,9 @@ public final class TrainerConfig {
         raidPerPlayer = number(tag, "raidPerPlayer", 50, 0, 1000);
         raidDefence = number(tag, "raidDef", 25, 0, 500);
         raidAttack = number(tag, "raidAtk", 15, 0, 500);
-        raidSize = tag.contains("raidSize") ? Math.max(0.5, Math.min(10, tag.getDouble("raidSize"))) : 3;
+        raidSize = tag.contains("raidSize") ? Math.max(0.5, Math.min(10, tag.getDouble("raidSize"))) : 4;
+        // Los boss guardados con el antiguo valor por defecto (3) pasan a 4
+        if (!tag.getBoolean("raidSizeV2") && raidSize == 3) raidSize = 4;
         raidModel = tag.getString("raidModel");
     }
 

@@ -41,7 +41,7 @@ public final class Raids {
         BattlePokemon boss;
         TrainerBattleActor actor;
         int age;
-        int grown;
+        float scale = 1.0F;
     }
 
     private static final class Raid {
@@ -55,6 +55,7 @@ public final class Raids {
 
     /** Segundos sin ningún combate tras los que el boss recupera toda su vida. */
     private static final int RESET_TICKS = 60 * 20;
+    private static final double RADIUS = 15;
     private static final Map<UUID, Raid> ACTIVE = new HashMap<>();
 
     public static void register() {
@@ -66,7 +67,19 @@ public final class Raids {
         player.sendSystemMessage(Component.literal(text));
     }
 
-    static void join(ServerPlayer player, TrainerEntity npc) {
+    /** Con un solo clic entran a la raid todos los jugadores a RADIUS bloques o menos del boss. */
+    static void join(ServerPlayer starter, TrainerEntity npc) {
+        enter(starter, npc);
+        Raid raid = ACTIVE.get(npc.getUUID());
+        if (raid == null || !raid.fights.containsKey(starter.getUUID())) return;
+        var nearby = starter.serverLevel().players().stream()
+                .filter(p -> p != starter && p.isAlive() && !p.isSpectator() && p.distanceToSqr(npc) <= RADIUS * RADIUS)
+                .sorted(java.util.Comparator.comparingDouble((ServerPlayer p) -> p.distanceToSqr(npc)))
+                .toList();
+        for (ServerPlayer player : nearby) enter(player, npc);
+    }
+
+    private static void enter(ServerPlayer player, TrainerEntity npc) {
         TrainerConfig config = npc.config;
         if (PlayerExtensionsKt.isInBattle(player)) return;
         if (config.team.isBlank()) { tell(player, "Este boss todavía no tiene equipo"); return; }
@@ -158,9 +171,11 @@ public final class Raids {
     /** El boss sale a tamaño normal y crece durante unos 2 segundos. */
     private static void grow(Fight fight, double size) {
         var entity = fight.boss.getEntity();
-        if (entity == null || fight.grown >= 40) return;
-        float scale = 1.0F + ((float) size - 1.0F) * (++fight.grown / 40.0F);
-        entity.getPokemon().setScaleModifier(scale);
+        if (entity == null || Math.abs(fight.scale - size) < 0.001) return;
+        float step = (float) Math.max(0.01, Math.abs(size - 1.0) / 40.0);
+        fight.scale = fight.scale < size ? Math.min((float) size, fight.scale + step)
+                : Math.max((float) size, fight.scale - step);
+        entity.getPokemon().setScaleModifier(fight.scale);
         entity.refreshDimensions();
     }
 
@@ -191,6 +206,8 @@ public final class Raids {
     private static void apply(Raid raid, Fight fight) {
         TrainerConfig config = raid.npc.config;
         double hp = config.raidHp / 100.0 * (1 + config.raidPerPlayer / 100.0 * (raid.participants.size() - 1));
+        // 20% más de vida sobre lo configurado
+        hp *= 1.2;
         try {
             RaidEngine.apply(fight.battle.getBattleId(), raid.id, hp,
                     1 + config.raidAttack / 100.0, 1 + config.raidDefence / 100.0);
@@ -216,7 +233,8 @@ public final class Raids {
                 // El combate puede tardar en existir en el motor: se reintenta un par de veces
                 if (++fight.age == 5 || fight.age == 30) apply(raid, fight);
                 float ratio = fight.boss.getHealth() / (float) Math.max(1, fight.boss.getMaxHealth());
-                grow(fight, raid.npc.config.raidSize);
+                // 10% más grande por cada jugador adicional
+                grow(fight, raid.npc.config.raidSize * (1 + 0.1 * Math.max(0, raid.participants.size() - 1)));
                 if (ratio <= 0) {
                     defeated = true;
                     stripHeldItem(fight.boss);

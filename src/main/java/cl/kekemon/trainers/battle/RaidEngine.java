@@ -23,7 +23,7 @@ final class RaidEngine {
               var p = b.sides[1] && b.sides[1].pokemon[0];
               if (!p || p.kekemonBoss) { return {}; }
               p.kekemonBoss = true;
-              var factors = { atk: %ATK%, spa: %ATK%, def: %DEF%, spd: %DEF% };
+              var factors = { atk: %ATK%, spa: %ATK%, def: %DEF%, spd: %DEF%, spe: 1.2 };
               Object.keys(factors).forEach(function (s) {
                 p.storedStats[s] = Math.floor(p.storedStats[s] * factors[s]);
                 if (p.baseStoredStats) { p.baseStoredStats[s] = Math.floor(p.baseStoredStats[s] * factors[s]); }
@@ -45,7 +45,12 @@ final class RaidEngine {
               p.damage = function (d, source, effect) {
                 if (!this.hp || isNaN(d) || d <= 0) { return 0; }
                 var before = raid.pool > 0 ? shown() : this.hp;
-                raid.pool -= Math.max(1, d) / (this.maxhp * raid.k);
+                var share = Math.max(1, d) / (this.maxhp * raid.k);
+                var kind = effect || b.effect;
+                if (kind && kind.effectType !== 'Move') {
+                  share = kind.id === 'psn' || kind.id === 'tox' ? 0.03 : Math.min(share, 0.03);
+                }
+                raid.pool -= share;
                 if (raid.pool < 0.000001) { raid.pool = 0; }
                 this.hp = shown();
                 var dealt = Math.max(1, before - this.hp);
@@ -60,6 +65,17 @@ final class RaidEngine {
                 return this.hp - before;
               };
               p.sethp = function () { return 0; };
+              var banned = ['superfang', 'ruination', 'naturesmadness', 'endeavor', 'painsplit', 'fissure',
+                'guillotine', 'horndrill', 'sheercold', 'encore', 'disable', 'torment', 'destinybond',
+                'perishsong', 'trick', 'switcheroo'];
+              var use = b.actions.useMove;
+              b.actions.useMove = function (move, user) {
+                if (user && user.side !== p.side && banned.indexOf(b.dex.moves.get(move).id) >= 0) {
+                  b.add('-fail', user);
+                  return false;
+                }
+                return use.apply(this, arguments);
+              };
               var request = b.makeRequest;
               b.makeRequest = function (type) { sync(); return request.call(this, type); };
               if (sync()) { b.sendUpdates(); }

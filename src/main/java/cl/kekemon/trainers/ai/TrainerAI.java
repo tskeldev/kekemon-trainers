@@ -103,6 +103,8 @@ public final class TrainerAI implements BattleAI {
         }
 
         Mon self = read(me, mySide);
+        // El motor de raids le sube 20% la velocidad al boss
+        if (active.getActor() instanceof cl.kekemon.trainers.battle.RaidActor) self.stats[Mon.SPE] = self.stats[Mon.SPE] * 6 / 5;
         List<BattlePokemon> allies = new ArrayList<>();
         for (ActiveBattlePokemon other : side.getActivePokemon()) {
             BattlePokemon p = other.getBattlePokemon();

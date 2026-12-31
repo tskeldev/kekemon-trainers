@@ -79,3 +79,11 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 ## 2026-12-31, Claude1 (/pokegivepaste)
 
 - `/pokegivepaste <jugador> <link>` fallaba porque la rama de texto libre se quedaba con todo; ahora la rama con jugador se registra primero (`GivePasteCommand.java`). Versión sin cambios. Sin probar en juego.
+
+## 2026-12-31, Claude3 (raids: entrada grupal, vetos y ajustes; zona de Claude2)
+
+- Pedido: un clic mete a todos en radio 15; vetar movimientos que rompen la raid; veneno fijo 3%; +20% vida y velocidad; tamaño x4 y +10% por jugador.
+- `Raids.java`: `join` mete a los jugadores a 15 bloques del NPC (esfera); crece 10% por jugador adicional; vida x1.2.
+- `RaidEngine.java`: vetados (fallan) Super Fang, Ruination, Nature's Madness, Endeavor, Pain Split, OHKO, Encore, Disable, Torment, Destiny Bond, Perish Song, Trick y Switcheroo. Veneno y tóxico quitan 3% fijo del total; otro daño que no sea de ataque, máximo 3%. Velocidad x1.2.
+- `TrainerConfig.java`: tamaño por defecto 4 (los guardados con 3 pasan a 4). `ai/TrainerAI.java` considera la velocidad extra.
+- Sin probar en juego.
