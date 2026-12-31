@@ -52,3 +52,14 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - Versión sin cambios (0.11.0), a pedido del usuario.
 - Compilación: ✅. Sin probar en juego.
 - No toqué raids, repelente ni `/pokegivepaste` (este último sigue fallando al indicar jugador).
+
+## 2026-12-31, Claude3 (encargado solo de la IA de combate)
+
+- Pedido: mejorar la IA de combate de los NPC (entrenadores y raids).
+- Archivos (solo `ai/`): `TrainerAI.java` (reescrito, ahora solo conecta con Cobblemon), nuevos `Brain.java` (decisiones), `Calc.java` (daño y velocidad), `BattleState.java` (lee el protocolo de Showdown) y `Mon.java`.
+- Error corregido: `BattlePokemon.statChanges` nunca se rellena en Cobblemon, así que la IA anterior no veía subidas ni bajadas de stats.
+- La IA lee ataques, habilidad, objeto y stats del rival (no sabe qué botón apretó ese turno) y calcula daños.
+- Orden: rematar → Encore/Yawn → sobrevivir → dormir/quemar → frenar seteo, clima o terreno → Soak → setear → curar/stall → hazards → cambiar → pegar.
+- Reglas: no repite Protect, Wish ni Substitute; Fake Out solo al entrar; no quema atacantes especiales; máximo 2 cambios voluntarios seguidos; con +2 se queda a pegar.
+- Limitaciones: daño aproximado (sin críticos; potencias variables por peso y similares fijas en 80); en dobles ya no usa Follow Me/Rage Powder con intención; solo megaevolución como gimmick.
+- Versión sin cambios (0.11.0). Sin tests ni simulaciones, a pedido del usuario: lo prueba en juego.
