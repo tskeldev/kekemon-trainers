@@ -1,5 +1,6 @@
 package cl.kekemon.trainers.mixin;
 
+import cl.kekemon.trainers.battle.RaidActor;
 import com.cobblemon.mod.common.api.battles.model.actor.BattleActor;
 import com.cobblemon.mod.common.api.battles.model.actor.EntityBackedBattleActor;
 import com.cobblemon.mod.common.battles.ActiveBattlePokemon;
@@ -19,6 +20,14 @@ public class SendOutPositionMixin {
         if (!(self.getActor() instanceof EntityBackedBattleActor<?> mine)) return;
         LivingEntity me = mine.getEntity();
         if (me == null) return;
+        if (self.getActor() instanceof RaidActor) {
+            info.setReturnValue(me.position());
+            return;
+        }
+        if (self.getActor() instanceof RaidActor) {
+            info.setReturnValue(me.position());
+            return;
+        }
         boolean far = false;
         for (BattleActor actor : self.getActor().getSide().getOppositeSide().getActors()) {
             if (actor instanceof EntityBackedBattleActor<?> other && other.getEntity() != null) {

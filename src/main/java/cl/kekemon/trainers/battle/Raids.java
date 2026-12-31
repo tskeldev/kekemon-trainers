@@ -20,9 +20,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.Entity;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
@@ -39,8 +38,8 @@ public final class Raids {
         PokemonBattle battle;
         BattlePokemon boss;
         TrainerBattleActor actor;
-        float lastSeen = 1.0F;
         int age;
+        int grown;
     }
 
     private static final class Raid {
@@ -48,7 +47,6 @@ public final class Raids {
         TrainerEntity npc;
         final Set<UUID> participants = new HashSet<>();
         final Map<UUID, Fight> fights = new HashMap<>();
-        ServerBossEvent bar;
         int idle;
         boolean won;
     }
@@ -114,8 +112,8 @@ public final class Raids {
             first.heal();
         }
         BattlePokemon boss = BattlePokemon.Companion.safeCopyOf(first);
-        TrainerBattleActor actor = new TrainerBattleActor(npc.getName().getString(), UUID.randomUUID(),
-                List.of(boss), new TrainerAI());
+        hideHeldItem(boss.getEffectedPokemon());
+        TrainerBattleActor actor = new RaidActor(npc, List.of(boss), new TrainerAI());
         var result = BattleRegistry.startBattle(BattleFormat.Companion.getGEN_9_SINGLES(),
                 new BattleSide(new PlayerBattleActor(player.getUUID(), mine)), new BattleSide(actor), false);
         if (result instanceof ErroredBattleStart error) {
@@ -139,12 +137,43 @@ public final class Raids {
         });
     }
 
+    /** True mientras algún jugador esté peleando contra este boss. */
+    public static boolean isFighting(UUID npc) {
+        Raid raid = ACTIVE.get(npc);
+        return raid != null && !raid.fights.isEmpty();
+    }
+
+    /** El NPC del boss que salió al combate, o null si la entidad no es de una raid. */
+    public static TrainerEntity bossOwner(Entity entity) {
+        for (Raid raid : ACTIVE.values()) {
+            for (Fight fight : raid.fights.values()) {
+                if (fight.boss.getEntity() == entity) return raid.npc;
+            }
+        }
+        return null;
+    }
+
+    /** El boss sale a tamaño normal y crece durante unos 2 segundos. */
+    private static void grow(Fight fight, double size) {
+        var entity = fight.boss.getEntity();
+        if (entity == null || fight.grown >= 40) return;
+        float scale = 1.0F + ((float) size - 1.0F) * (++fight.grown / 40.0F);
+        entity.getPokemon().setScaleModifier(scale);
+        entity.refreshDimensions();
+    }
+
+    /** Oculta el objeto equipado (megapiedra, etc.) sin quitarlo. */
+    private static void hideHeldItem(Pokemon pokemon) {
+        try {
+            pokemon.getClass().getMethod("setHeldItemVisible", boolean.class).invoke(pokemon, false);
+        } catch (ReflectiveOperationException e) {
+            LoggerFactory.getLogger("kekemon_trainers").warn("KEKEMON raid: no se pudo ocultar el objeto del boss", e);
+        }
+    }
+
     private static Raid create(TrainerEntity npc) {
         Raid raid = new Raid();
         raid.npc = npc;
-        raid.bar = new ServerBossEvent(npc.getName(), BossEvent.BossBarColor.RED,
-                BossEvent.BossBarOverlay.NOTCHED_10);
-        raid.bar.setProgress(1.0F);
         return raid;
     }
 
@@ -176,10 +205,7 @@ public final class Raids {
                 // El combate puede tardar en existir en el motor: se reintenta un par de veces
                 if (++fight.age == 5 || fight.age == 30) apply(raid, fight);
                 float ratio = fight.boss.getHealth() / (float) Math.max(1, fight.boss.getMaxHealth());
-                if (ratio != fight.lastSeen) {
-                    fight.lastSeen = ratio;
-                    raid.bar.setProgress(Math.max(0.0F, Math.min(1.0F, ratio)));
-                }
+                grow(fight, raid.npc.config.raidSize);
                 if (ratio <= 0) defeated = true;
                 PokemonBattle battle = fight.battle;
                 if (!battle.getEnded() && BattleRegistry.getBattle(battle.getBattleId()) != null) continue;
@@ -199,16 +225,7 @@ public final class Raids {
                 raid.won = true;
                 reward(server, raid);
             }
-
-            // Barra visible para los participantes y quien esté cerca
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                boolean see = !raid.won && (raid.fights.containsKey(player.getUUID())
-                        || player.level() == raid.npc.level() && player.distanceToSqr(raid.npc) < 48 * 48);
-                if (see) raid.bar.addPlayer(player);
-                else raid.bar.removePlayer(player);
-            }
             if (raid.fights.isEmpty() && (raid.won || ++raid.idle > RESET_TICKS)) {
-                raid.bar.removeAllPlayers();
                 iterator.remove();
             }
         }
@@ -232,7 +249,6 @@ public final class Raids {
     }
 
     private static void finish(MinecraftServer server, Raid raid) {
-        raid.bar.removeAllPlayers();
         for (var entry : raid.fights.entrySet()) {
             if (!entry.getValue().battle.getEnded()) entry.getValue().battle.stop();
             ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());

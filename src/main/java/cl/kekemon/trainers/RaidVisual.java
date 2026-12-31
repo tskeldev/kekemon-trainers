@@ -1,6 +1,7 @@
 package cl.kekemon.trainers;
 
 import cl.kekemon.trainers.battle.Battles;
+import cl.kekemon.trainers.battle.Raids;
 import cl.kekemon.trainers.battle.TeamBuilder;
 import com.cobblemon.mod.common.CobblemonEntities;
 import com.cobblemon.mod.common.api.Priority;
@@ -58,9 +59,11 @@ public final class RaidVisual {
             copy.forEach(Entity::discard);
         });
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-            if (level.isClientSide || !entity.getTags().contains(TAG)) return InteractionResult.PASS;
+            if (level.isClientSide) return InteractionResult.PASS;
+            TrainerEntity boss = Raids.bossOwner(entity);
+            if (boss == null && !entity.getTags().contains(TAG)) return InteractionResult.PASS;
             if (player.getItemInHand(hand).is(KekemonTrainers.CONFIG_CUBE)) return InteractionResult.PASS;
-            if (hand == InteractionHand.MAIN_HAND && owner(entity) instanceof TrainerEntity npc) {
+            if (hand == InteractionHand.MAIN_HAND && (boss != null ? boss : owner(entity)) instanceof TrainerEntity npc) {
                 Battles.challenge((ServerPlayer) player, npc);
             }
             return InteractionResult.SUCCESS;
@@ -102,7 +105,7 @@ public final class RaidVisual {
             }
             return;
         }
-        String key = config.raidModel + "|" + config.team + "|" + config.raidSize + "|" + npc.getName().getString();
+        String key = config.raidModel + "|" + config.team + "|" + npc.getName().getString();
         if (visual == null || visual.entity().isRemoved() || !visual.key().equals(key)) {
             remove(npc);
             visual = create(npc, key);
@@ -111,6 +114,10 @@ public final class RaidVisual {
         npc.setInvisible(true);
         npc.setCustomNameVisible(false);
         PokemonEntity giant = visual.entity();
+        // Durante el combate se ve el boss que sale a pelear
+        boolean fighting = Raids.isFighting(npc.getUUID());
+        giant.setInvisible(fighting);
+        giant.setCustomNameVisible(!fighting);
         giant.moveTo(npc.getX(), npc.getY(), npc.getZ(), npc.getYRot(), 0.0F);
         giant.setYHeadRot(npc.getYHeadRot());
         giant.setYBodyRot(npc.getYRot());
@@ -121,10 +128,10 @@ public final class RaidVisual {
         String text = config.raidModel.isBlank()
                 ? config.team.replace("\r", "").strip().split("\n\\s*\n")[0]
                 : config.raidModel.strip();
-        var built = TeamBuilder.build(text).pokemon();
+        // Sin el objeto (" @ ..." de la primera línea) para que no se vea
+        var built = TeamBuilder.build(text.replaceFirst(" @ [^\r\n]*", "")).pokemon();
         if (built.isEmpty()) return null;
         Pokemon pokemon = built.get(0);
-        pokemon.setScaleModifier((float) config.raidSize);
         PokemonProperties.Companion.parse("uncatchable=yes").apply(pokemon);
 
         PokemonEntity giant = new PokemonEntity((ServerLevel) npc.level(), pokemon, CobblemonEntities.POKEMON);

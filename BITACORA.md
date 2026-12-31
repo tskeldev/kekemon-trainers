@@ -35,3 +35,11 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - Cambios (`Repellents.java`, commit 99836b9, versión sigue en 0.11.0): los salvajes dentro del radio huyen; shiny, ultra-rare o superior, legendarios, míticos y ultraentes no se bloquean ni huyen.
 - Compilación: ✅ en Actions. Sin probar en juego (lo prueba el usuario).
 - Dato: código de Cobblemon 1.8.4 consultable en github.com/playverse-studio/cobblemon (tag `1.8.4`). El token no permite editar workflows.
+
+## 2026-12-31, Claude 2 (encargado solo de las raids)
+
+- VS vacío: el boss usa `RaidActor` (ligado al NPC) para que su Pokémon salga al mundo. Causa probable, sin verificar en el juego.
+- Tamaño: el NPC raid se ve normal; el boss crece al entrar en combate (`Raids.grow`).
+- Objeto oculto: quitado del modelo visible y `setHeldItemVisible(false)` por reflexión en el boss (nombre del método sin verificar; si falla, deja un aviso en el log).
+- Bossbar eliminada.
+- No toqué el crasheo al ganar ni el resto de la lista.
