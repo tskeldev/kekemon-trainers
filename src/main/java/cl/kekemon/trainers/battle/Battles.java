@@ -1,5 +1,6 @@
 package cl.kekemon.trainers.battle;
 
+import cl.kekemon.trainers.Network;
 import cl.kekemon.trainers.TrainerConfig;
 import cl.kekemon.trainers.TrainerEntity;
 import cl.kekemon.trainers.ai.TrainerAI;
@@ -14,6 +15,7 @@ import com.cobblemon.mod.common.pokemon.Pokemon;
 import com.cobblemon.mod.common.util.PlayerExtensionsKt;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -113,6 +115,7 @@ public final class Battles {
             s.player = player.getUUID();
             ACTIVE.put(npc.getUUID(), s);
             say(player, npc, GREET);
+            if (!config.music.isBlank()) ServerPlayNetworking.send(player, new Network.Music(config.music));
             return kotlin.Unit.INSTANCE;
         });
     }
@@ -145,6 +148,7 @@ public final class Battles {
                 continue;
             }
             iterator.remove();
+            if (player != null) ServerPlayNetworking.send(player, new Network.Music(""));
             for (BattlePokemon p : s.actor.getPokemonList()) {
                 var entity = p.getEntity();
                 if (entity != null) entity.discard();

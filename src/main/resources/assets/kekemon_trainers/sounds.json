@@ -1,0 +1,5 @@
+{
+  "battle_music": {
+    "sounds": [{ "name": "minecraft:records/13", "stream": true }]
+  }
+}

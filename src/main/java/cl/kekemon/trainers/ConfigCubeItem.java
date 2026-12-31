@@ -8,7 +8,7 @@ import net.minecraft.world.item.component.CustomModelData;
 
 /** Un solo ítem con tres modos. El modo también decide el color del modelo. */
 public class ConfigCubeItem extends Item {
-    public enum Mode { MOVER, ELIMINAR, CONFIGURAR }
+    public enum Mode { MOVER, ELIMINAR, CONFIGURAR, COPIAR }
 
     public ConfigCubeItem(Properties properties) { super(properties); }
 

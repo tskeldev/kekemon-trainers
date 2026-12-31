@@ -55,6 +55,16 @@ public final class Network {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Servidor -> cliente: empezar (o detener, si va vacío) la música del combate. */
+    public record Music(String source) implements CustomPacketPayload {
+        public static final Type<Music> TYPE = new Type<>(KekemonTrainers.id("music"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Music> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, Music::source, Music::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** En ambos sentidos: la imagen PNG de la skin. */
     public record Skin(UUID npc, boolean slim, byte[] png) implements CustomPacketPayload {
         public static final Type<Skin> TYPE = new Type<>(KekemonTrainers.id("skin"));
@@ -91,6 +101,7 @@ public final class Network {
     static void register() {
         PayloadTypeRegistry.playS2C().register(OpenConfig.TYPE, OpenConfig.CODEC);
         PayloadTypeRegistry.playS2C().register(Skin.TYPE, Skin.CODEC);
+        PayloadTypeRegistry.playS2C().register(Music.TYPE, Music.CODEC);
         PayloadTypeRegistry.playC2S().register(SaveConfig.TYPE, SaveConfig.CODEC);
         PayloadTypeRegistry.playC2S().register(UploadSkin.TYPE, UploadSkin.CODEC);
 

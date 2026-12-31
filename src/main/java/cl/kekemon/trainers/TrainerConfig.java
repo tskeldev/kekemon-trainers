@@ -16,6 +16,7 @@ public final class TrainerConfig {
     public boolean level50, randomOrder, doubles, slim;
     public int maxWins;
     public String rewards = "";
+    public String music = "";
     public byte[] skin = new byte[0];
     public final Map<UUID, Integer> wins = new HashMap<>();
 
@@ -33,6 +34,7 @@ public final class TrainerConfig {
         tag.putBoolean("slim", slim);
         tag.putInt("maxWins", maxWins);
         tag.putString("rewards", rewards);
+        tag.putString("music", music);
         return tag;
     }
 
@@ -48,6 +50,7 @@ public final class TrainerConfig {
         slim = tag.getBoolean("slim");
         maxWins = Math.max(0, tag.getInt("maxWins"));
         rewards = tag.getString("rewards");
+        music = tag.getString("music");
     }
 
     public CompoundTag save() {

@@ -4,5 +4,6 @@
  "item.kekemon_trainers.config_cube.mover": "Cubo de configuración: Mover",
  "item.kekemon_trainers.config_cube.eliminar": "Cubo de configuración: Eliminar",
  "item.kekemon_trainers.config_cube.configurar": "Cubo de configuración: Configurar",
- "entity.kekemon_trainers.trainer": "Entrenador"
+ "entity.kekemon_trainers.trainer": "Entrenador",
+ "item.kekemon_trainers.config_cube.copiar": "Cubo de configuración: Copiar"
 }

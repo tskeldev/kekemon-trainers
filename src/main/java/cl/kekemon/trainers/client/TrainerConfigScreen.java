@@ -105,7 +105,7 @@ public class TrainerConfigScreen extends Screen {
     private void general(int x) {
         label("Nombre", x, 34);
         field(x, 45, 308, Network.MAX_NAME, name, v -> name = v);
-        label("Skin: pega un enlace a un PNG o la ruta de un archivo", x, 72);
+        label("Skin: nombre de cuenta, enlace a PNG o archivo", x, 72);
         field(x, 83, 236, 500, skinSource, v -> skinSource = v);
         button("Aplicar", x + 240, 82, 68, this::loadSkin);
         label("También puedes arrastrar el PNG (64x64) sobre esta ventana", x, 108);
@@ -169,6 +169,8 @@ public class TrainerConfigScreen extends Screen {
         field(x, 123, 80, 4, String.valueOf(draft.getInt("maxWins")), v -> {
             if (v.matches("\\d{0,4}")) draft.putInt("maxWins", v.isEmpty() ? 0 : Integer.parseInt(v));
         });
+        label("Música: enlace .ogg, archivo.ogg o id de sonido", x, 148);
+        field(x, 159, 308, 500, draft.getString("music"), v -> draft.putString("music", v));
     }
 
     private void rewards(int x) {
@@ -195,7 +197,30 @@ public class TrainerConfigScreen extends Screen {
         String source = skinSource.strip().replace("\"", "");
         if (source.isEmpty()) return;
         status = "Cargando skin...";
+        if (source.matches("[A-Za-z0-9_]{1,16}")) {
+            // Parece un nombre de cuenta: se busca su skin en Mojang
+            AccountSkin.find(source).whenComplete((info, error) -> minecraft.execute(() -> {
+                if (error != null) {
+                    status = "No encontré la skin de la cuenta " + source;
+                    return;
+                }
+                draft.putBoolean("slim", info.slim());
+                download(info.url());
+            }));
+            return;
+        }
         if (source.startsWith("https://") || source.startsWith("http://")) {
+            download(source);
+            return;
+        }
+        try (var in = Files.newInputStream(Path.of(source))) {
+            sendSkin(in.readNBytes(Network.MAX_SKIN + 1));
+        } catch (IOException | RuntimeException e) {
+            status = "No se pudo leer el archivo";
+        }
+    }
+
+    private void download(String source) {
             try {
                 var client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
                 var request = HttpRequest.newBuilder(URI.create(source)).timeout(Duration.ofSeconds(10)).build();
@@ -214,13 +239,6 @@ public class TrainerConfigScreen extends Screen {
             } catch (IllegalArgumentException e) {
                 status = "Enlace no válido";
             }
-            return;
-        }
-        try (var in = Files.newInputStream(Path.of(source))) {
-            sendSkin(in.readNBytes(Network.MAX_SKIN + 1));
-        } catch (IOException | RuntimeException e) {
-            status = "No se pudo leer el archivo";
-        }
     }
 
     private void sendSkin(byte[] data) {
@@ -229,7 +247,7 @@ public class TrainerConfigScreen extends Screen {
             return;
         }
         ClientPlayNetworking.send(new Network.UploadSkin(entityId, data));
-        status = "Skin enviada";
+        status = "Skin enviada. Pulsa Guardar para aplicar el tipo de brazos";
     }
 
     @Override

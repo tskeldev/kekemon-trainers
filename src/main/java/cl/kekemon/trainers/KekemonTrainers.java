@@ -12,7 +12,9 @@ import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -40,6 +42,8 @@ public final class KekemonTrainers implements ModInitializer {
 
     /** Jugador -> NPC que está moviendo. */
     private static final Map<UUID, UUID> SELECTED = new HashMap<>();
+    /** Jugador -> NPC copiado. */
+    private static final Map<UUID, CompoundTag> CLIPBOARD = new HashMap<>();
     private static final Set<UUID> SNEAKING = new HashSet<>();
 
     public static ResourceLocation id(String path) {
@@ -88,6 +92,25 @@ public final class KekemonTrainers implements ModInitializer {
                         })))));
     }
 
+    private static void paste(ServerLevel level, Player player, BlockPos pos) {
+        CompoundTag copy = CLIPBOARD.get(player.getUUID());
+        if (copy == null) {
+            say(player, "Primero haz click derecho sobre un NPC para copiarlo");
+            return;
+        }
+        TrainerEntity npc = TRAINER.create(level);
+        if (npc == null) return;
+        npc.config.load(copy);
+        float yaw = player.getYRot() + 180.0F;
+        npc.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0.0F);
+        npc.setYHeadRot(yaw);
+        npc.setYBodyRot(yaw);
+        npc.setCustomName(Component.literal(copy.getString("name")));
+        npc.setCustomNameVisible(true);
+        level.addFreshEntity(npc);
+        say(player, "NPC pegado");
+    }
+
     private static void registerCube() {
         // Shift (al presionarlo) con el cubo en la mano: siguiente modo
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -123,6 +146,13 @@ public final class KekemonTrainers implements ModInitializer {
                     say(player, "NPC eliminado");
                 }
                 case CONFIGURAR -> Network.open((ServerPlayer) player, npc);
+                case COPIAR -> {
+                    CompoundTag copy = npc.config.save();
+                    copy.remove("wins");
+                    copy.putString("name", npc.getName().getString());
+                    CLIPBOARD.put(player.getUUID(), copy);
+                    say(player, "NPC copiado. Click izquierdo en un bloque para pegarlo");
+                }
             }
             return InteractionResult.SUCCESS;
         });
@@ -132,6 +162,10 @@ public final class KekemonTrainers implements ModInitializer {
             var stack = player.getItemInHand(hand);
             if (!stack.is(CONFIG_CUBE)) return InteractionResult.PASS;
             if (level.isClientSide) return InteractionResult.SUCCESS;
+            if (canEdit(player) && ConfigCubeItem.mode(stack) == ConfigCubeItem.Mode.COPIAR) {
+                paste((ServerLevel) level, player, pos.relative(face));
+                return InteractionResult.SUCCESS;
+            }
             if (!canEdit(player) || ConfigCubeItem.mode(stack) != ConfigCubeItem.Mode.MOVER) {
                 return InteractionResult.SUCCESS;
             }
