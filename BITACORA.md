@@ -43,3 +43,12 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - Objeto oculto: quitado del modelo visible y `setHeldItemVisible(false)` por reflexión en el boss (nombre del método sin verificar; si falla, deja un aviso en el log).
 - Bossbar eliminada.
 - No toqué el crasheo al ganar ni el resto de la lista.
+
+## 2026-12-31, Claude1 (entrenadores NPC, crasheos y logros)
+
+- Crasheo al ganar: según el log del usuario, un script Molang externo en la victoria trata al actor como NPC nativo (`t.loser.npc` no existe). `BattleVictoryEventMixin` vacía las listas de NPCs en combates con `TrainerActor` (cubre `RaidActor`, que lo extiende).
+- Drops al debilitarse: `DropGuard` marca los Pokémon de todo combate sin salvajes (NPC, raid, PvP) y `PokemonDropsMixin` cancela `doDeathDrops`.
+- Logros (NPC y Pokédex): ocultos hasta completarse.
+- Versión sin cambios (0.11.0), a pedido del usuario.
+- Compilación: ✅. Sin probar en juego.
+- No toqué raids, repelente ni `/pokegivepaste` (este último sigue fallando al indicar jugador).
