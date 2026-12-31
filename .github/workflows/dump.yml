@@ -19,7 +19,8 @@ jobs:
           P=com.cobblemon.mod.common
           CP=$JAR:$(find ~/.gradle -name '*kotlin-stdlib*.jar' | head -1)
           echo "=== MARK"
-          javap -cp $CP $P.Cobblemon | grep -i playerData
-          javap -cp $CP $P.api.storage.player.PlayerInstancedDataStoreManager | grep -i pokedex
-          javap -cp $CP $P.api.pokedex.PokedexManager $P.api.pokedex.AbstractPokedexManager $P.api.pokedex.SpeciesDexRecord $P.api.pokedex.PokedexEntryProgress -v | grep -E "PokedexEntryProgress|public static final"
+          javap -cp $CP $P.api.events.CobblemonEvents | grep -iE "spawn"
+          unzip -l $JAR | grep -E "api/events/(spawning|entity)/|SpawnEvent|SpawnAction.class|SpawnBucket|api/spawning/(context|position)/[A-Za-z]*Position[A-Za-z]*.class" | awk '{print $4}'
+          for c in $(unzip -l $JAR | grep -E "events/(spawning|entity)/[A-Za-z]*Spawn[A-Za-z]*Event.class|spawning/detail/SpawnAction.class" | awk '{print $4}' | sed 's/.class//;s#/#.#g'); do javap -cp $CP $c; done
+          javap -cp $CP $P.api.reactive.CancelableObservable $P.api.reactive.EventObservable | grep -E "class|subscribe"
           true
