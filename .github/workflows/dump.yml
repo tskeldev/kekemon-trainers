@@ -22,9 +22,15 @@ jobs:
           unzip -l $JAR | grep -iE "showdown.*zip|ShowdownService|DamageInstruction|SetHpInstruction|HealInstruction" | awk '{print $1, $4}'
           Z=$(unzip -l $JAR | grep -oE "[^ ]*showdown[^ ]*\.zip" | head -1)
           mkdir -p /tmp/sd && unzip -p $JAR "$Z" > /tmp/sd/s.zip && cd /tmp/sd && unzip -q -o s.zip
-          echo "=== IDX"; sed -n '60,130p' index.js
-          echo "=== DMG"; sed -n '/^  damage(d, source = null/,+22p;/^  faint(source = null/,+14p;/^  sethp(/,+12p;/^  getStat(/,+14p' sim/pokemon.js
+          echo "=== REG"; sed -n '/registries = {/,+20p;/registryKeys/,+3p;/getRegistry(/,+6p' sim/cobblemon/cobblemon.js
+          echo "=== HEAL"; grep -n "target.heal\|target.damage\|pokemon.heal(\|\.damage(targetDamage\|makeRequest(type)\|sendUpdates() {" sim/battle.js | head
           cd -
-          javap -c -cp $CP $P.battles.runner.graal.GraalShowdownService | sed -n '/public void sendRegistryEntry(java.lang.String, java.lang.String);/,/areturn\|  [0-9]*: return/p' | head -40
-          javap -cp $CP "$P.battles.runner.ShowdownService\$Companion"
+          echo "=== API"
+          javap -cp $CP $P.api.events.CobblemonEvents | grep BATTLE_STARTED
+          javap -cp $CP "$P.api.events.battles.BattleStartedEvent\$Pre" $P.api.events.battles.BattleStartedEvent
+          javap -cp $CP $P.pokemon.Pokemon | grep -E "ScaleModifier|getAspects|getSpecies\(\)|getShiny"
+          javap -cp $CP $P.entity.pokemon.PokemonEntity | grep -E "public com.cobblemon.mod.common.entity.pokemon.PokemonEntity\(|getPokemon\(\)|Uncatchable|Unbattleable|canBattle"
+          javap -cp $CP $P.CobblemonEntities | grep POKEMON
+          javap -cp $CP $P.battles.actor.TrainerBattleActor | grep "public com"
+          javap -cp $CP $P.battles.pokemon.BattlePokemon | grep -E "getMaxHealth|getHealth|getEffectedPokemon"
           true
