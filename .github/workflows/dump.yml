@@ -22,7 +22,9 @@ jobs:
           unzip -l $JAR | grep -iE "showdown.*zip|ShowdownService|DamageInstruction|SetHpInstruction|HealInstruction" | awk '{print $1, $4}'
           Z=$(unzip -l $JAR | grep -oE "[^ ]*showdown[^ ]*\.zip" | head -1)
           mkdir -p /tmp/sd && unzip -p $JAR "$Z" > /tmp/sd/s.zip && cd /tmp/sd && unzip -q -o s.zip
-          echo "=== BS"; sed -n '/_writeLine(type, message) {/,+90p' sim/battle-stream.js
-          echo "=== IDX"; sed -n '1,60p' index.js
-          echo "=== HP"; grep -n -B3 -A20 "getHealth = \|getHealth() {\|getFullDetails = " sim/pokemon.js | head -60
+          echo "=== IDX"; sed -n '60,130p' index.js
+          echo "=== DMG"; sed -n '/^  damage(d, source = null/,+22p;/^  faint(source = null/,+14p;/^  sethp(/,+12p;/^  getStat(/,+14p' sim/pokemon.js
+          cd -
+          javap -c -cp $CP $P.battles.runner.graal.GraalShowdownService | sed -n '/public void sendRegistryEntry(java.lang.String, java.lang.String);/,/areturn\|  [0-9]*: return/p' | head -40
+          javap -cp $CP "$P.battles.runner.ShowdownService\$Companion"
           true
