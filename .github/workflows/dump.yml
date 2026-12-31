@@ -29,4 +29,5 @@ jobs:
           javap -cp $CP $P.pokemon.Pokemon | grep -iE "getFriendship|isFainted|getEntity\(\)|getForm\(\)"
           javap -cp $CP $P.Cobblemon | grep -iE "getConfig"
           javap -cp $CP $P.config.CobblemonConfig | grep -iE "PastureMaxWanderDistance"
+          javap -p -cp $CP $P.api.drop.DropEntry | grep -E "public|drop"
           true
