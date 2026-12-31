@@ -21,6 +21,11 @@ public final class TrainerConfig {
     public boolean achievementAnnounce = true;
     /** Apaga el diálogo de derrota (el logro ya anuncia la victoria). */
     public boolean muteDefeat;
+    /** NPC raid: un boss contra varios jugadores. Los porcentajes son configurables. */
+    public boolean raid, raidPokemon = true;
+    public int raidMaxPlayers = 4, raidHp = 300, raidPerPlayer = 50, raidDefence = 25, raidAttack = 15;
+    public double raidSize = 3;
+    public String raidModel = "";
     public byte[] skin = new byte[0];
     public final Map<UUID, Integer> wins = new HashMap<>();
 
@@ -44,6 +49,15 @@ public final class TrainerConfig {
         tag.putString("achIcon", achievementIcon);
         tag.putBoolean("achAnnounce", achievementAnnounce);
         tag.putBoolean("muteDefeat", muteDefeat);
+        tag.putBoolean("raid", raid);
+        tag.putBoolean("raidPokemon", raidPokemon);
+        tag.putInt("raidMax", raidMaxPlayers);
+        tag.putInt("raidHp", raidHp);
+        tag.putInt("raidPerPlayer", raidPerPlayer);
+        tag.putInt("raidDef", raidDefence);
+        tag.putInt("raidAtk", raidAttack);
+        tag.putDouble("raidSize", raidSize);
+        tag.putString("raidModel", raidModel);
         return tag;
     }
 
@@ -65,6 +79,19 @@ public final class TrainerConfig {
         achievementIcon = tag.getString("achIcon");
         achievementAnnounce = !tag.contains("achAnnounce") || tag.getBoolean("achAnnounce");
         muteDefeat = tag.getBoolean("muteDefeat");
+        raid = tag.getBoolean("raid");
+        raidPokemon = !tag.contains("raidPokemon") || tag.getBoolean("raidPokemon");
+        raidMaxPlayers = number(tag, "raidMax", 4, 1, 8);
+        raidHp = number(tag, "raidHp", 300, 100, 10000);
+        raidPerPlayer = number(tag, "raidPerPlayer", 50, 0, 1000);
+        raidDefence = number(tag, "raidDef", 25, 0, 500);
+        raidAttack = number(tag, "raidAtk", 15, 0, 500);
+        raidSize = tag.contains("raidSize") ? Math.max(0.5, Math.min(10, tag.getDouble("raidSize"))) : 3;
+        raidModel = tag.getString("raidModel");
+    }
+
+    private static int number(CompoundTag tag, String key, int fallback, int min, int max) {
+        return tag.contains(key) ? Math.max(min, Math.min(max, tag.getInt(key))) : fallback;
     }
 
     public CompoundTag save() {

@@ -7,7 +7,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 
 public class TrainerEggItem extends Item {
-    public TrainerEggItem(Properties properties) { super(properties); }
+    private final boolean raid;
+
+    public TrainerEggItem(Properties properties, boolean raid) {
+        super(properties);
+        this.raid = raid;
+    }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
@@ -23,7 +28,8 @@ public class TrainerEggItem extends Item {
         npc.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0.0F);
         npc.setYHeadRot(yaw);
         npc.setYBodyRot(yaw);
-        npc.setCustomName(Component.literal("Entrenador"));
+        npc.config.raid = raid;
+        npc.setCustomName(Component.literal(raid ? "Boss" : "Entrenador"));
         npc.setCustomNameVisible(true);
         context.getLevel().addFreshEntity(npc);
         if (!player.getAbilities().instabuild) context.getItemInHand().shrink(1);

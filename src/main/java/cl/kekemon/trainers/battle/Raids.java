@@ -1,0 +1,242 @@
+package cl.kekemon.trainers.battle;
+
+import cl.kekemon.trainers.Achievements;
+import cl.kekemon.trainers.Network;
+import cl.kekemon.trainers.TrainerConfig;
+import cl.kekemon.trainers.TrainerEntity;
+import cl.kekemon.trainers.ai.TrainerAI;
+import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
+import com.cobblemon.mod.common.battles.BattleFormat;
+import com.cobblemon.mod.common.battles.BattleRegistry;
+import com.cobblemon.mod.common.battles.BattleSide;
+import com.cobblemon.mod.common.battles.ErroredBattleStart;
+import com.cobblemon.mod.common.battles.actor.PlayerBattleActor;
+import com.cobblemon.mod.common.battles.actor.TrainerBattleActor;
+import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
+import com.cobblemon.mod.common.pokemon.Pokemon;
+import com.cobblemon.mod.common.util.PlayerExtensionsKt;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.BossEvent;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** Raids: cada jugador tiene su combate contra el mismo boss y todos comparten su vida. */
+public final class Raids {
+    private static final class Fight {
+        PokemonBattle battle;
+        BattlePokemon boss;
+        TrainerBattleActor actor;
+        float lastSeen = 1.0F;
+        int age;
+    }
+
+    private static final class Raid {
+        final String id = UUID.randomUUID().toString();
+        TrainerEntity npc;
+        final Set<UUID> participants = new HashSet<>();
+        final Map<UUID, Fight> fights = new HashMap<>();
+        ServerBossEvent bar;
+        int idle;
+        boolean won;
+    }
+
+    /** Segundos sin ningún combate tras los que el boss recupera toda su vida. */
+    private static final int RESET_TICKS = 60 * 20;
+    private static final Map<UUID, Raid> ACTIVE = new HashMap<>();
+
+    public static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(Raids::tick);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ACTIVE.clear());
+    }
+
+    private static void tell(ServerPlayer player, String text) {
+        player.sendSystemMessage(Component.literal(text));
+    }
+
+    static void join(ServerPlayer player, TrainerEntity npc) {
+        TrainerConfig config = npc.config;
+        if (PlayerExtensionsKt.isInBattle(player)) return;
+        if (config.team.isBlank()) { tell(player, "Este boss todavía no tiene equipo"); return; }
+        if (config.maxWins > 0 && config.wins.getOrDefault(player.getUUID(), 0) >= config.maxWins) {
+            Achievements.awardNpc(player, config);
+            tell(player, "Ya venciste a este boss el máximo de veces (" + config.maxWins + ")");
+            return;
+        }
+        Raid raid = ACTIVE.get(npc.getUUID());
+        if (raid != null && raid.won) return;
+        if (raid != null && raid.fights.containsKey(player.getUUID())) return;
+        if (raid != null && !raid.participants.contains(player.getUUID())
+                && raid.participants.size() >= config.raidMaxPlayers) {
+            tell(player, "La raid está llena (" + config.raidMaxPlayers + " jugadores)");
+            return;
+        }
+        var team = TeamBuilder.build(config.team);
+        if (!team.errors().isEmpty() || team.pokemon().isEmpty()) {
+            tell(player, "El equipo del boss tiene errores: " + String.join("; ", team.errors()));
+            return;
+        }
+
+        List<BattlePokemon> mine = new ArrayList<>();
+        List<BattlePokemon> fainted = new ArrayList<>();
+        var party = PlayerExtensionsKt.party(player);
+        for (int i = 0; i < 6; i++) {
+            Pokemon p = party.get(i);
+            if (p == null) continue;
+            BattlePokemon bp;
+            if (config.level50) {
+                bp = BattlePokemon.Companion.safeCopyOf(p);
+                bp.getEffectedPokemon().setLevel(50);
+                bp.getEffectedPokemon().heal();
+            } else {
+                bp = BattlePokemon.Companion.playerOwned(p);
+            }
+            (bp.getHealth() > 0 ? mine : fainted).add(bp);
+        }
+        if (mine.isEmpty()) { tell(player, "Necesitas al menos 1 Pokémon sano"); return; }
+        mine.addAll(fainted);
+
+        Pokemon first = team.pokemon().get(0);
+        if (config.level50) {
+            first.setLevel(50);
+            first.heal();
+        }
+        BattlePokemon boss = BattlePokemon.Companion.safeCopyOf(first);
+        TrainerBattleActor actor = new TrainerBattleActor(npc.getName().getString(), UUID.randomUUID(),
+                List.of(boss), new TrainerAI());
+        var result = BattleRegistry.startBattle(BattleFormat.Companion.getGEN_9_SINGLES(),
+                new BattleSide(new PlayerBattleActor(player.getUUID(), mine)), new BattleSide(actor), false);
+        if (result instanceof ErroredBattleStart error) {
+            error.sendTo(player, message -> message);
+            return;
+        }
+        result.ifSuccessful(battle -> {
+            Raid current = ACTIVE.computeIfAbsent(npc.getUUID(), id -> create(npc));
+            Fight fight = new Fight();
+            fight.battle = battle;
+            fight.boss = boss;
+            fight.actor = actor;
+            current.fights.put(player.getUUID(), fight);
+            current.participants.add(player.getUUID());
+            current.idle = 0;
+            // La vida crece con cada jugador: se actualizan todos los combates
+            current.fights.values().forEach(f -> apply(current, f));
+            Battles.say(player, npc, Battles.GREET);
+            if (!config.music.isBlank()) ServerPlayNetworking.send(player, new Network.Music(config.music));
+            return kotlin.Unit.INSTANCE;
+        });
+    }
+
+    private static Raid create(TrainerEntity npc) {
+        Raid raid = new Raid();
+        raid.npc = npc;
+        raid.bar = new ServerBossEvent(npc.getName(), BossEvent.BossBarColor.RED,
+                BossEvent.BossBarOverlay.NOTCHED_10);
+        raid.bar.setProgress(1.0F);
+        return raid;
+    }
+
+    private static void apply(Raid raid, Fight fight) {
+        TrainerConfig config = raid.npc.config;
+        double hp = config.raidHp / 100.0 * (1 + config.raidPerPlayer / 100.0 * (raid.participants.size() - 1));
+        try {
+            RaidEngine.apply(fight.battle.getBattleId(), raid.id, hp,
+                    1 + config.raidAttack / 100.0, 1 + config.raidDefence / 100.0);
+        } catch (Throwable e) {
+            LoggerFactory.getLogger("kekemon_trainers").error("KEKEMON raid: no se pudo ajustar el boss", e);
+        }
+    }
+
+    private static void tick(MinecraftServer server) {
+        var iterator = ACTIVE.values().iterator();
+        while (iterator.hasNext()) {
+            Raid raid = iterator.next();
+            if (raid.npc.isRemoved()) {
+                finish(server, raid);
+                iterator.remove();
+                continue;
+            }
+            var fights = raid.fights.entrySet().iterator();
+            boolean defeated = false;
+            while (fights.hasNext()) {
+                var entry = fights.next();
+                Fight fight = entry.getValue();
+                // El combate puede tardar en existir en el motor: se reintenta un par de veces
+                if (++fight.age == 5 || fight.age == 30) apply(raid, fight);
+                float ratio = fight.boss.getHealth() / (float) Math.max(1, fight.boss.getMaxHealth());
+                if (ratio != fight.lastSeen) {
+                    fight.lastSeen = ratio;
+                    raid.bar.setProgress(Math.max(0.0F, Math.min(1.0F, ratio)));
+                }
+                if (ratio <= 0) defeated = true;
+                PokemonBattle battle = fight.battle;
+                if (!battle.getEnded() && BattleRegistry.getBattle(battle.getBattleId()) != null) continue;
+
+                ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+                if (player != null) {
+                    ServerPlayNetworking.send(player, new Network.Music(""));
+                    var winners = battle.getWinners();
+                    if (!winners.isEmpty()) {
+                        if (winners.contains(fight.actor)) Battles.say(player, raid.npc, Battles.WIN);
+                        else defeated = true;
+                    }
+                }
+                fights.remove();
+            }
+            if (defeated && !raid.won) {
+                raid.won = true;
+                reward(server, raid);
+            }
+
+            // Barra visible para los participantes y quien esté cerca
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                boolean see = !raid.won && (raid.fights.containsKey(player.getUUID())
+                        || player.level() == raid.npc.level() && player.distanceToSqr(raid.npc) < 48 * 48);
+                if (see) raid.bar.addPlayer(player);
+                else raid.bar.removePlayer(player);
+            }
+            if (raid.fights.isEmpty() && (raid.won || ++raid.idle > RESET_TICKS)) {
+                raid.bar.removeAllPlayers();
+                iterator.remove();
+            }
+        }
+    }
+
+    /** Premia a todos los que participaron y cierra los combates que sigan abiertos. */
+    private static void reward(MinecraftServer server, Raid raid) {
+        TrainerConfig config = raid.npc.config;
+        for (UUID id : raid.participants) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null) continue;
+            if (!config.muteDefeat) Battles.say(player, raid.npc, Battles.LOSE);
+            Achievements.awardNpc(player, config);
+            config.wins.merge(id, 1, Integer::sum);
+            Rewards.give(player, config.rewards);
+        }
+        for (Fight fight : raid.fights.values()) {
+            // El que dio el último golpe termina solo, con su animación
+            if (fight.boss.getHealth() > 0 && !fight.battle.getEnded()) fight.battle.stop();
+        }
+    }
+
+    private static void finish(MinecraftServer server, Raid raid) {
+        raid.bar.removeAllPlayers();
+        for (var entry : raid.fights.entrySet()) {
+            if (!entry.getValue().battle.getEnded()) entry.getValue().battle.stop();
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player != null) ServerPlayNetworking.send(player, new Network.Music(""));
+        }
+    }
+}

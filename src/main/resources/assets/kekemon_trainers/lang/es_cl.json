@@ -6,5 +6,6 @@
   "item.kekemon_trainers.config_cube.configurar": "Cubo de configuración: Configurar",
   "entity.kekemon_trainers.trainer": "Entrenador",
   "item.kekemon_trainers.config_cube.copiar": "Cubo de configuración: Copiar",
-  "block.kekemon_trainers.repellent": "Repelente de Pokémon"
+  "block.kekemon_trainers.repellent": "Repelente de Pokémon",
+  "item.kekemon_trainers.raid_egg": "Huevo de NPC Raid"
 }

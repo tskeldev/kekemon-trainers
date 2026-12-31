@@ -71,7 +71,9 @@ public final class KekemonTrainers implements ModInitializer {
                         .sized(0.6F, 1.8F).clientTrackingRange(10).build("trainer"));
         FabricDefaultAttributeRegistry.register(TRAINER, Mob.createMobAttributes());
         TRAINER_EGG = Registry.register(BuiltInRegistries.ITEM, id("trainer_egg"),
-                new TrainerEggItem(new Item.Properties()));
+                new TrainerEggItem(new Item.Properties(), false));
+        Item raidEgg = Registry.register(BuiltInRegistries.ITEM, id("raid_egg"),
+                new TrainerEggItem(new Item.Properties(), true));
         CONFIG_CUBE = Registry.register(BuiltInRegistries.ITEM, id("config_cube"),
                 new ConfigCubeItem(new Item.Properties().stacksTo(1)));
         // Solo su dueño o un operador puede quitarlo (ver Repellents)
@@ -82,6 +84,7 @@ public final class KekemonTrainers implements ModInitializer {
                 new BlockItem(REPELLENT, new Item.Properties()));
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(tab -> {
             tab.accept(TRAINER_EGG);
+            tab.accept(raidEgg);
             tab.accept(CONFIG_CUBE);
             tab.accept(repellent);
         });
@@ -89,6 +92,7 @@ public final class KekemonTrainers implements ModInitializer {
         Battles.register();
         Achievements.register();
         Repellents.register();
+        RaidVisual.register();
         registerCube();
 
         // /kekemon forma Raichu-Alola
@@ -142,7 +146,8 @@ public final class KekemonTrainers implements ModInitializer {
         // Click derecho sobre el NPC
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             var stack = player.getItemInHand(hand);
-            if (hand != InteractionHand.MAIN_HAND || !stack.is(CONFIG_CUBE) || !(entity instanceof TrainerEntity npc)) {
+            if (hand != InteractionHand.MAIN_HAND || !stack.is(CONFIG_CUBE)
+                    || !(RaidVisual.owner(entity) instanceof TrainerEntity npc)) {
                 return InteractionResult.PASS;
             }
             if (level.isClientSide) return InteractionResult.SUCCESS;

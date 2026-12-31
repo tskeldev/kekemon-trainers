@@ -169,6 +169,8 @@ public final class Network {
         String rewards = settings.getString("rewards");
         if (!team.isEmpty()) errors.addAll(TeamBuilder.build(team).errors());
         errors.addAll(Rewards.validate(rewards));
+        String model = settings.getString("raidModel").strip();
+        if (settings.getBoolean("raid") && !model.isEmpty()) errors.addAll(TeamBuilder.build(model).errors());
         // Los comandos se ejecutan con permisos del servidor: solo operadores pueden cambiarlos
         if (!rewards.equals(npc.config.rewards) && rewards.lines().anyMatch(l -> l.strip().startsWith("/"))
                 && !player.hasPermissions(2)) {

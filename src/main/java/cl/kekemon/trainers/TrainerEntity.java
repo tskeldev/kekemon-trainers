@@ -36,6 +36,18 @@ public class TrainerEntity extends PathfinderMob {
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide && !isRemoved() && config.raid) RaidVisual.update(this);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide) RaidVisual.remove(this);
+        super.remove(reason);
+    }
+
+    @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (player instanceof ServerPlayer serverPlayer) Battles.challenge(serverPlayer, this);

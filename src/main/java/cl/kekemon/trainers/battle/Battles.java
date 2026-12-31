@@ -37,12 +37,13 @@ public final class Battles {
         boolean saidLast;
     }
 
-    private static final int GREET = 0, WIN = 1, LOSE = 2, LAST = 3;
+    static final int GREET = 0, WIN = 1, LOSE = 2, LAST = 3;
     /** Un combate a la vez por NPC. */
     private static final Map<UUID, Session> ACTIVE = new HashMap<>();
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(Battles::tick);
+        Raids.register();
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ACTIVE.clear());
     }
 
@@ -52,6 +53,10 @@ public final class Battles {
 
     public static void challenge(ServerPlayer player, TrainerEntity npc) {
         TrainerConfig config = npc.config;
+        if (config.raid) {
+            Raids.join(player, npc);
+            return;
+        }
         if (ACTIVE.containsKey(npc.getUUID())) { tell(player, "Este entrenador ya está combatiendo"); return; }
         if (PlayerExtensionsKt.isInBattle(player)) return;
         if (config.team.isBlank()) { tell(player, "Este entrenador todavía no tiene equipo"); return; }
@@ -124,7 +129,7 @@ public final class Battles {
     }
 
     /** Diálogo del NPC: privado para el rival, o público si así se configuró. */
-    private static void say(ServerPlayer player, TrainerEntity npc, int which) {
+    static void say(ServerPlayer player, TrainerEntity npc, int which) {
         String text = npc.config.dialog[which].strip();
         if (text.isEmpty()) return;
         Component message = Component.literal("<" + npc.getName().getString() + "> "

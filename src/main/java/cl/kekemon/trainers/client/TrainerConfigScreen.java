@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class TrainerConfigScreen extends Screen {
-    private static final String[] TABS = {"General", "Equipo", "Diálogos", "Reglas", "Premios", "Logro"};
+    private static final String[] TABS = {"General", "Equipo", "Diálogos", "Reglas", "Premios", "Logro", "Raid"};
     private static final String[] DIALOG_LABELS = {"Saludo al empezar", "Cuando él gana",
             "Cuando él pierde", "Cuando le queda 1 Pokémon"};
 
@@ -87,9 +87,12 @@ public class TrainerConfigScreen extends Screen {
     protected void init() {
         labels.clear();
         int x = left();
-        for (int i = 0; i < TABS.length; i++) {
+        // Los NPC raid tienen una pestaña más
+        int count = draft.getBoolean("raid") ? TABS.length : TABS.length - 1;
+        int step = 312 / count;
+        for (int i = 0; i < count; i++) {
             int index = i;
-            button(TABS[i], x + i * 52, 6, 50, () -> show(index)).active = i != tab;
+            button(TABS[i], x + i * step, 6, step - 2, () -> show(index)).active = i != tab;
         }
         switch (tab) {
             case 0 -> general(x);
@@ -97,7 +100,8 @@ public class TrainerConfigScreen extends Screen {
             case 2 -> dialogs(x);
             case 3 -> rules(x);
             case 4 -> rewards(x);
-            default -> achievement(x);
+            case 5 -> achievement(x);
+            default -> raid(x);
         }
         button("Guardar", width / 2 - 100, height - 24, 98, this::save);
         button("Cerrar", width / 2 + 2, height - 24, 98, this::onClose);
@@ -192,6 +196,28 @@ public class TrainerConfigScreen extends Screen {
             rebuildWidgets();
         });
         toggle("Diálogo al ser derrotado", "muteDefeat", x, 164, 308, "desactivado", "activado");
+    }
+
+    private void number(String text, String key, int x, int y) {
+        label(text, x, y);
+        field(x, y + 11, 150, 5, String.valueOf(draft.getInt(key)), v -> {
+            if (v.matches("\\d{1,5}")) draft.putInt(key, Integer.parseInt(v));
+        });
+    }
+
+    private void raid(int x) {
+        number("Jugadores máximos (1-8)", "raidMax", x, 30);
+        number("Vida del boss % (300 = x3)", "raidHp", x + 158, 30);
+        number("Vida extra por jugador %", "raidPerPlayer", x, 64);
+        label("Tamaño (x)", x + 158, 64);
+        field(x + 158, 75, 150, 4, String.valueOf(draft.getDouble("raidSize")), v -> {
+            if (v.matches("\\d{1,2}(\\.\\d)?")) draft.putDouble("raidSize", Double.parseDouble(v));
+        });
+        number("Defensa y Def. Esp. +%", "raidDef", x, 98);
+        number("Ataque y At. Esp. +%", "raidAtk", x + 158, 98);
+        toggle("Apariencia", "raidPokemon", x, 134, 308, "Pokémon gigante", "skin");
+        label("Modelo (vacío = el primer Pokémon del equipo)", x, 160);
+        field(x, 171, 308, 100, draft.getString("raidModel"), v -> draft.putString("raidModel", v));
     }
 
     private void save() {
