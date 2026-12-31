@@ -22,6 +22,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
@@ -162,6 +164,15 @@ public final class Raids {
         entity.refreshDimensions();
     }
 
+    /** Sin vida, el boss pierde su objeto antes de morir para que no pueda soltarlo. */
+    private static void stripHeldItem(BattlePokemon boss) {
+        if (!boss.getEffectedPokemon().heldItem().isEmpty()) boss.getEffectedPokemon().removeHeldItem();
+        var entity = boss.getEntity();
+        if (entity != null) {
+            for (EquipmentSlot slot : EquipmentSlot.values()) entity.setItemSlot(slot, ItemStack.EMPTY);
+        }
+    }
+
     /** Oculta el objeto equipado (megapiedra, etc.) sin quitarlo. */
     private static void hideHeldItem(Pokemon pokemon) {
         try {
@@ -206,7 +217,10 @@ public final class Raids {
                 if (++fight.age == 5 || fight.age == 30) apply(raid, fight);
                 float ratio = fight.boss.getHealth() / (float) Math.max(1, fight.boss.getMaxHealth());
                 grow(fight, raid.npc.config.raidSize);
-                if (ratio <= 0) defeated = true;
+                if (ratio <= 0) {
+                    defeated = true;
+                    stripHeldItem(fight.boss);
+                }
                 PokemonBattle battle = fight.battle;
                 if (!battle.getEnded() && BattleRegistry.getBattle(battle.getBattleId()) != null) continue;
 

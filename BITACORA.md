@@ -69,3 +69,9 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - Pedido: un NPC usó un ataque eléctrico contra un tipo Tierra.
 - Cambios (`ai/`): el último recurso ya no elige ataques sin efecto (usa apoyo, cambia o protege); Nuzzle y Thunder Wave respetan inmunidades; se lee la teracristalización.
 - Sin probar en juego.
+
+## 2026-12-31, Claude3 (raid: objeto del boss)
+
+- Pedido: el boss de raid seguía soltando su objeto equipado al morir.
+- Cambios (`battle/Raids.java`, zona de Claude2): al llegar a 0 PS se le quita el objeto al Pokémon del boss (es un clon) y se vacía el equipamiento de la entidad. `DropGuard` queda igual.
+- Causa exacta sin confirmar. Sin probar en juego.
