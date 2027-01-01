@@ -101,3 +101,9 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - Criaderos: 5 por hora fijos, sin bono por amistad (Claude2).
 
 - Criaderos: 10 por hora fijos (Claude2).
+
+## 2026-12-31, Claude 2 (raids: duplicado, bloqueo y empujón)
+
+- Con algún combate activo nadie más puede entrar (`Raids.join`).
+- Duplicado: causa no confirmada. Ahora solo un boss de la raid es visible y cada copia se elimina al terminar su combate.
+- Empujón radial de ~6 bloques a quienes entran. Sin probar en juego.

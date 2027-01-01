@@ -69,6 +69,12 @@ public final class Raids {
 
     /** Con un solo clic entran a la raid todos los jugadores a RADIUS bloques o menos del boss. */
     static void join(ServerPlayer starter, TrainerEntity npc) {
+        // Con una batalla en curso no entra nadie más
+        Raid running = ACTIVE.get(npc.getUUID());
+        if (running != null && !running.fights.isEmpty()) {
+            if (!running.fights.containsKey(starter.getUUID())) tell(starter, "La raid ya está en combate");
+            return;
+        }
         enter(starter, npc);
         Raid raid = ACTIVE.get(npc.getUUID());
         if (raid == null || !raid.fights.containsKey(starter.getUUID())) return;
@@ -77,6 +83,27 @@ public final class Raids {
                 .sorted(java.util.Comparator.comparingDouble((ServerPlayer p) -> p.distanceToSqr(npc)))
                 .toList();
         for (ServerPlayer player : nearby) enter(player, npc);
+        // Con todos dentro, se los aleja del boss
+        for (UUID id : raid.fights.keySet()) {
+            ServerPlayer player = starter.getServer().getPlayerList().getPlayer(id);
+            if (player != null) push(player, npc);
+        }
+    }
+
+    /** Empujón de unos 6 bloques hacia afuera del boss: cada jugador sale en su propia dirección. */
+    private static void push(ServerPlayer player, TrainerEntity npc) {
+        double x = player.getX() - npc.getX();
+        double z = player.getZ() - npc.getZ();
+        double length = Math.sqrt(x * x + z * z);
+        if (length < 0.1) {
+            var look = net.minecraft.world.phys.Vec3.directionFromRotation(0, player.getYRot());
+            x = -look.x;
+            z = -look.z;
+            length = 1;
+        }
+        player.stopRiding();
+        player.setDeltaMovement(x / length * 0.75, 0.42, z / length * 0.75);
+        player.hurtMarked = true;
     }
 
     private static void enter(ServerPlayer player, TrainerEntity npc) {
@@ -197,6 +224,12 @@ public final class Raids {
         }
     }
 
+    /** El boss es una copia: al terminar su combate se quita del mundo. */
+    private static void discardBoss(Fight fight) {
+        var entity = fight.boss.getEntity();
+        if (entity != null) entity.discard();
+    }
+
     private static Raid create(TrainerEntity npc) {
         Raid raid = new Raid();
         raid.npc = npc;
@@ -227,6 +260,14 @@ public final class Raids {
             }
             var fights = raid.fights.entrySet().iterator();
             boolean defeated = false;
+            // Todos los combates comparten lugar: solo se ve un boss
+            boolean shown = false;
+            for (Fight fight : raid.fights.values()) {
+                var entity = fight.boss.getEntity();
+                if (entity == null) continue;
+                entity.setInvisible(shown);
+                shown = true;
+            }
             while (fights.hasNext()) {
                 var entry = fights.next();
                 Fight fight = entry.getValue();
@@ -251,6 +292,7 @@ public final class Raids {
                         else defeated = true;
                     }
                 }
+                discardBoss(fight);
                 fights.remove();
             }
             if (defeated && !raid.won) {
