@@ -110,3 +110,7 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - Inicio de raid: el rugido se cambió por explosión grave y trueno lento (Claude2).
 
 - Versión 0.12.0; el jar y el nombre visible pasan a ser KEKEMON, el id no cambia (Claude2).
+
+## 2026-12-31, Claude 2 (versión)
+
+- El mod se muestra como KEKEMON, versión 0.12.0; el jar es `kekemon-0.12.0.jar`. El id `kekemon_trainers` no cambia.

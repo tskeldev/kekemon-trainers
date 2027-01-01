@@ -4,4 +4,4 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-rootProject.name = 'kekemon-trainers'
+rootProject.name = 'kekemon'
