@@ -18,7 +18,7 @@ import java.util.Set;
 
 /** Pokémon en un criadero sueltan, de a poco, lo mismo que su especie larga al ser derrotada. */
 public final class PastureYield {
-    private static final double PER_HOUR = 5.0;
+    private static final double PER_HOUR = 10.0;
     private static final int MAX_NEARBY = 32;
     private static final Set<String> SKIP = Set.of(
             "minecraft:bone", "minecraft:bone_meal", "minecraft:rotten_flesh", "minecraft:spider_eye",
