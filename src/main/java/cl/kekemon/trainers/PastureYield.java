@@ -18,7 +18,7 @@ import java.util.Set;
 
 /** Pokémon en un criadero sueltan, de a poco, lo mismo que su especie larga al ser derrotada. */
 public final class PastureYield {
-    private static final double PER_HOUR = 3.0;
+    private static final double PER_HOUR = 2.5;
     private static final double MAX_FRIENDSHIP_BONUS = 1.0;
     private static final int MAX_NEARBY = 32;
     private static final Set<String> SKIP = Set.of(

@@ -95,3 +95,5 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 ## 2026-12-31, Claude 2 (criaderos, a pedido del usuario)
 
 - `PastureYield` y su `tick` ahora son públicos: el mixin no podía acceder y `f959f66` no compilaba. Sin probar en juego.
+
+- Criaderos: 2.5 por hora y hasta 5 con amistad máxima (Claude2).
