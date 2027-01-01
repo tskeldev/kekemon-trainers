@@ -101,3 +101,8 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 ## 2026-12-31, Claude 2 (desconexión al megaevolucionar)
 
 - `TeamPacketMixin`: reintenta codificar `cobblemon:battle_update_team` si los datos cambian a mitad del envío. Nuestro código no usa esos datos; causa exacta sin confirmar. Sin probar en juego.
+
+## 2026-12-31, Claude 2 (empujón y efecto de inicio)
+
+- Empujón también contra NPC (~6 bloques, `Battles.push`); en raids ~9 bloques.
+- Raids: rugido, explosión y anillo de fuego al empezar. Sin probar en juego.

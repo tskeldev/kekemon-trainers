@@ -123,9 +123,26 @@ public final class Battles {
             s.player = player.getUUID();
             ACTIVE.put(npc.getUUID(), s);
             say(player, npc, GREET);
+            push(player, npc, 0.75);
             if (!config.music.isBlank()) ServerPlayNetworking.send(player, new Network.Music(config.music));
             return kotlin.Unit.INSTANCE;
         });
+    }
+
+    /** Empujón en dirección contraria al NPC; 0.75 son unos 6 bloques. */
+    static void push(ServerPlayer player, TrainerEntity npc, double speed) {
+        double x = player.getX() - npc.getX();
+        double z = player.getZ() - npc.getZ();
+        double length = Math.sqrt(x * x + z * z);
+        if (length < 0.1) {
+            var look = net.minecraft.world.phys.Vec3.directionFromRotation(0, player.getYRot());
+            x = -look.x;
+            z = -look.z;
+            length = 1;
+        }
+        player.stopRiding();
+        player.setDeltaMovement(x / length * speed, 0.42, z / length * speed);
+        player.hurtMarked = true;
     }
 
     /** Diálogo del NPC: privado para el rival, o público si así se configuró. */

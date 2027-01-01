@@ -19,7 +19,11 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -83,27 +87,25 @@ public final class Raids {
                 .sorted(java.util.Comparator.comparingDouble((ServerPlayer p) -> p.distanceToSqr(npc)))
                 .toList();
         for (ServerPlayer player : nearby) enter(player, npc);
-        // Con todos dentro, se los aleja del boss
+        announce(npc);
+        // Con todos dentro, se los aleja del boss (50% más que con un NPC: unos 9 bloques)
         for (UUID id : raid.fights.keySet()) {
             ServerPlayer player = starter.getServer().getPlayerList().getPlayer(id);
-            if (player != null) push(player, npc);
+            if (player != null) Battles.push(player, npc, 1.125);
         }
     }
 
-    /** Empujón de unos 6 bloques hacia afuera del boss: cada jugador sale en su propia dirección. */
-    private static void push(ServerPlayer player, TrainerEntity npc) {
-        double x = player.getX() - npc.getX();
-        double z = player.getZ() - npc.getZ();
-        double length = Math.sqrt(x * x + z * z);
-        if (length < 0.1) {
-            var look = net.minecraft.world.phys.Vec3.directionFromRotation(0, player.getYRot());
-            x = -look.x;
-            z = -look.z;
-            length = 1;
+    /** Rugido, explosión y un anillo de fuego alrededor del boss al empezar la raid. */
+    private static void announce(TrainerEntity npc) {
+        if (!(npc.level() instanceof ServerLevel level)) return;
+        double x = npc.getX(), y = npc.getY(), z = npc.getZ();
+        level.playSound(null, x, y, z, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 1.0F);
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, x, y + 1, z, 1, 0, 0, 0, 0);
+        for (int i = 0; i < 72; i++) {
+            double angle = Math.PI * 2 * i / 72;
+            level.sendParticles(ParticleTypes.FLAME, x + Math.cos(angle) * 4, y + 0.2, z + Math.sin(angle) * 4,
+                    3, 0.1, 0.4, 0.1, 0.02);
         }
-        player.stopRiding();
-        player.setDeltaMovement(x / length * 0.75, 0.42, z / length * 0.75);
-        player.hurtMarked = true;
     }
 
     private static void enter(ServerPlayer player, TrainerEntity npc) {
