@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = PastureBlock.class, remap = false)
 public abstract class PastureTickMixin {
-    @Inject(method = "getTicker", at = @At("RETURN"), cancellable = true)
+    @Inject(method = {"getTicker", "method_31645"}, at = @At("RETURN"), cancellable = true)
     private <T extends net.minecraft.world.level.block.entity.BlockEntity> void kekemon$wrap(
             Level level, BlockState state, BlockEntityType<T> type,
             CallbackInfoReturnable<BlockEntityTicker<T>> info) {
