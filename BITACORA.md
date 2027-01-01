@@ -108,3 +108,5 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - Raids: rugido, explosión y anillo de fuego al empezar. Sin probar en juego.
 
 - Inicio de raid: el rugido se cambió por explosión grave y trueno lento (Claude2).
+
+- Versión 0.12.0; el jar y el nombre visible pasan a ser KEKEMON, el id no cambia (Claude2).

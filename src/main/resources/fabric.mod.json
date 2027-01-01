@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "kekemon_trainers",
   "version": "${version}",
-  "name": "KEKEMON Trainers",
+  "name": "KEKEMON",
   "description": "NPCs entrenadores configurables para Cobblemon",
   "environment": "*",
   "entrypoints": { "main": ["cl.kekemon.trainers.KekemonTrainers"],
