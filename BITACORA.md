@@ -114,3 +114,7 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 ## 2026-12-31, Claude 2 (versión)
 
 - El mod se muestra como KEKEMON, versión 0.12.0; el jar es `kekemon-0.12.0.jar`. El id `kekemon_trainers` no cambia.
+
+## 2026-12-31, Claude 2 (modelo duplicado en raid)
+
+- El usuario sigue viendo varios modelos del boss. Las copias sobrantes ahora quedan con escala 0.01 además de invisibles. Sin probar en juego. La batalla sigue siendo una por jugador con vida compartida.

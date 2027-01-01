@@ -41,6 +41,7 @@ import java.util.UUID;
 /** Raids: cada jugador tiene su combate contra el mismo boss y todos comparten su vida. */
 public final class Raids {
     private static final class Fight {
+        boolean hidden;
         PokemonBattle battle;
         BattlePokemon boss;
         TrainerBattleActor actor;
@@ -202,7 +203,17 @@ public final class Raids {
     /** El boss sale a tamaño normal y crece durante unos 2 segundos. */
     private static void grow(Fight fight, double size) {
         var entity = fight.boss.getEntity();
-        if (entity == null || Math.abs(fight.scale - size) < 0.001) return;
+        if (entity == null) return;
+        // Las copias sobrantes quedan diminutas además de invisibles
+        if (fight.hidden) {
+            if (fight.scale != 0.01F) {
+                fight.scale = 0.01F;
+                entity.getPokemon().setScaleModifier(fight.scale);
+                entity.refreshDimensions();
+            }
+            return;
+        }
+        if (Math.abs(fight.scale - size) < 0.001) return;
         float step = (float) Math.max(0.01, Math.abs(size - 1.0) / 40.0);
         fight.scale = fight.scale < size ? Math.min((float) size, fight.scale + step)
                 : Math.max((float) size, fight.scale - step);
@@ -270,6 +281,8 @@ public final class Raids {
                 var entity = fight.boss.getEntity();
                 if (entity == null) continue;
                 entity.setInvisible(shown);
+                if (shown) entity.setCustomNameVisible(false);
+                fight.hidden = shown;
                 shown = true;
             }
             while (fights.hasNext()) {
