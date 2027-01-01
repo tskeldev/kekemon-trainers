@@ -92,16 +92,6 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 
 - Seguían cayendo objetos porque `DropGuard` usaba `BATTLE_STARTED_PRE`, y Cobblemon no lo publica con `canPreempt = false` (como arrancamos nuestros combates). Se eliminó `DropGuard`; `PokemonDropsMixin` ahora usa `pokemon.isBattleClone()`. Versión sin cambios. Sin probar en juego.
 
-## 2026-12-31, Claude 2 (criaderos, a pedido del usuario)
-
-- `PastureYield` y su `tick` ahora son públicos: el mixin no podía acceder y `f959f66` no compilaba. Sin probar en juego.
-
-- Criaderos: 2.5 por hora y hasta 5 con amistad máxima (Claude2).
-
-- Criaderos: 5 por hora fijos, sin bono por amistad (Claude2).
-
-- Criaderos: 10 por hora fijos (Claude2).
-
 ## 2026-12-31, Claude 2 (raids: duplicado, bloqueo y empujón)
 
 - Con algún combate activo nadie más puede entrar (`Raids.join`).
