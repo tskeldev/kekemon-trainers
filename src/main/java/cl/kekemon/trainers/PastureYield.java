@@ -18,8 +18,7 @@ import java.util.Set;
 
 /** Pokémon en un criadero sueltan, de a poco, lo mismo que su especie larga al ser derrotada. */
 public final class PastureYield {
-    private static final double PER_HOUR = 2.5;
-    private static final double MAX_FRIENDSHIP_BONUS = 1.0;
+    private static final double PER_HOUR = 5.0;
     private static final int MAX_NEARBY = 32;
     private static final Set<String> SKIP = Set.of(
             "minecraft:bone", "minecraft:bone_meal", "minecraft:rotten_flesh", "minecraft:spider_eye",
@@ -33,15 +32,9 @@ public final class PastureYield {
         for (var tethering : pasture.getTetheredPokemon()) {
             Pokemon pokemon = tethering.getPokemon();
             if (pokemon == null || pokemon.isFainted() || pokemon.getEntity() == null) continue;
-            double chance = chancePerTick(pokemon.getFriendship());
-            if (level.random.nextDouble() >= chance || !roomNearby(level, pos)) continue;
+            if (level.random.nextDouble() >= PER_HOUR / 72000.0 || !roomNearby(level, pos)) continue;
             spawn(level, pokemon, pos);
         }
-    }
-
-    private static double chancePerTick(int friendship) {
-        double bonus = 1.0 + MAX_FRIENDSHIP_BONUS * Math.max(0, Math.min(255, friendship)) / 255.0;
-        return Math.min(PER_HOUR * bonus, 3600.0) / 72000.0;
     }
 
     private static boolean roomNearby(ServerLevel level, BlockPos pos) {

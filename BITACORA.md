@@ -97,3 +97,5 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 - `PastureYield` y su `tick` ahora son públicos: el mixin no podía acceder y `f959f66` no compilaba. Sin probar en juego.
 
 - Criaderos: 2.5 por hora y hasta 5 con amistad máxima (Claude2).
+
+- Criaderos: 5 por hora fijos, sin bono por amistad (Claude2).
