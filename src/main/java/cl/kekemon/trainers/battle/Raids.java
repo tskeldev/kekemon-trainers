@@ -95,11 +95,13 @@ public final class Raids {
         }
     }
 
-    /** Rugido, explosión y un anillo de fuego alrededor del boss al empezar la raid. */
+    /** Estruendo, explosión y un anillo de fuego alrededor del boss al empezar la raid. */
     private static void announce(TrainerEntity npc) {
         if (!(npc.level() instanceof ServerLevel level)) return;
         double x = npc.getX(), y = npc.getY(), z = npc.getZ();
-        level.playSound(null, x, y, z, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 1.0F);
+        // Explosión grave más trueno lento, para que suene a terremoto
+        level.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 2.0F, 0.6F);
+        level.playSound(null, x, y, z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.5F, 0.5F);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, x, y + 1, z, 1, 0, 0, 0, 0);
         for (int i = 0; i < 72; i++) {
             double angle = Math.PI * 2 * i / 72;

@@ -106,3 +106,5 @@ Antes de seguir: haz `git pull` y revisa esta bitácora contra `git log`.
 
 - Empujón también contra NPC (~6 bloques, `Battles.push`); en raids ~9 bloques.
 - Raids: rugido, explosión y anillo de fuego al empezar. Sin probar en juego.
+
+- Inicio de raid: el rugido se cambió por explosión grave y trueno lento (Claude2).
